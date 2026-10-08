@@ -1,5 +1,7 @@
 # My Bookshelf
 
+Read docs/PLAN.md before working on any phase. Update its checklist when a phase is merged.
+
 ## How to make changes
 - Never commit directly to `main`.
 - For every change I ask for:
@@ -14,6 +16,6 @@
 - If I ask for fixes on an open PR, push them to the same branch instead of opening a new PR.
 
 ## Project notes
-- Static site: index.html, styles.css, app.js, books.json, covers/. No build step.
-- The covers shell-seekers-gr.jpg, the-island-gr.jpg, sleeping-tiger-gr.jpg, schopenhauer-cure-gr.jpg, woman-in-the-library-gr.jpg and blue-bedroom-gr.jpg are photos of my own books. Never overwrite or re-download them.
+- React + Vite app. Run locally with `npm run dev`. Book data lives in Supabase.
+- The covers in legacy/covers/ named shell-seekers-gr.jpg, the-island-gr.jpg, sleeping-tiger-gr.jpg, schopenhauer-cure-gr.jpg, woman-in-the-library-gr.jpg and blue-bedroom-gr.jpg are photos of my own books (also uploaded to Supabase Storage). Never overwrite or re-download them.
 - This is a personal showcase, not a shop: don't add search, filters, sorting, prices or carts.
