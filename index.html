@@ -3,38 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Η βιβλιοθήκη μου · My Bookshelf</title>
-  <meta name="description" content="Every book I've read, in Greek and English editions.">
+  <title>My Bookshelf</title>
+  <meta name="description" content="An invite-only bookshelf for friends.">
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=GFS+Didot&family=Commissioner:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <a class="skip-link" href="#catalogue">Μετάβαση στα βιβλία / Skip to books</a>
-
-  <header class="site-header wrap">
-    <h1>My Bookshelf</h1>
-    <p class="subtitle" id="subtitle">Η βιβλιοθήκη μου</p>
-  </header>
-
-  <main id="catalogue" class="wrap" tabindex="-1">
-    <ul class="grid" id="grid" aria-label="Books"></ul>
-    <p class="empty" id="empty" hidden>Δεν υπάρχουν βιβλία ακόμα · No books yet.</p>
-  </main>
-
-  <dialog class="sheet" id="detail" aria-labelledby="detail-title">
-    <div class="sheet-inner" id="sheet-inner">
-      <div class="grabber" aria-hidden="true"></div>
-      <button type="button" class="close-btn" id="close-detail" aria-label="Close">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 3.5 9 9m0-9-9 9"/></svg>
-      </button>
-      <div id="detail-content"></div>
-    </div>
-  </dialog>
-
-  <script src="app.js"></script>
+  <div id="root"></div>
+  <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>

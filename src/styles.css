@@ -7,20 +7,19 @@
   --line: #ebebeb;
   --focus: #222222;
   --shadow-soft: 0 6px 16px rgba(0, 0, 0, .12);
-  --shadow-hover: 0 2px 8px rgba(0, 0, 0, .08);
   --radius: 12px;
   --book-radius: 4px;
   --book-shadow: 4px 8px 16px rgba(0, 0, 0, .2);   /* shifted right: light from the left */
   --book-shadow-hover: 0 12px 24px rgba(0, 0, 0, .22);
   --ease: cubic-bezier(.2, .8, .2, 1);   /* ease-out */
-  --slide-ease: cubic-bezier(.22, 1, .36, 1);
+  --lift-ease: cubic-bezier(.22, 1, .36, 1);
   --sans: 'Commissioner', system-ui, sans-serif;
   --serif: 'GFS Didot', Georgia, serif;
   color-scheme: light;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; overflow-x: clip; } /* a cover sliding past the screen edge must not add sideways scroll */
+html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   background: var(--bg);
@@ -40,24 +39,54 @@ button { font: inherit; color: inherit; }
 @media (min-width: 744px)  { :root { --gutter: 40px; } }
 @media (min-width: 1128px) { :root { --gutter: 80px; } }
 
-.skip-link {
-  position: absolute; left: 8px; top: -60px; z-index: 100;
-  background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 8px; text-decoration: none;
-}
-.skip-link:focus { top: 8px; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* ---------- Header ---------- */
-.site-header { padding-top: 32px; padding-bottom: 28px; }
+.site-header {
+  padding-top: 32px; padding-bottom: 28px;
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+}
 @media (min-width: 744px) { .site-header { padding-top: 48px; padding-bottom: 36px; } }
 /* GFS Didot has a single (regular) weight: never let the browser fake a bold. */
-h1, .subtitle, .t-gr, .d-title, .ph .ph-t {
+h1, .subtitle, .t-title, .d-title, .ph .ph-t {
   font-family: var(--serif); font-weight: 400; font-synthesis: none;
   line-height: 1.2; letter-spacing: .01em;
 }
-.t-gr, .d-title { text-wrap: balance; } /* avoid a lone word on the second line */
+.t-title, .d-title { text-wrap: balance; } /* avoid a lone word on the second line */
 h1 { margin: 0; font-size: 36px; }
 .subtitle { margin: 6px 0 0; font-size: 16px; color: var(--muted); } /* 16px: Didot reads smaller than a sans at the same size */
+
+/* Small text button (sign out) */
+.link-btn {
+  flex: none; margin-top: 10px; padding: 6px 2px;
+  background: none; border: 0; cursor: pointer;
+  font-size: 14px; color: var(--muted);
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line);
+  transition: color .15s var(--ease), text-decoration-color .15s var(--ease);
+}
+.link-btn:hover { color: var(--ink); text-decoration-color: currentColor; }
+
+/* ---------- Sign-in / invite-only screens ---------- */
+.gate {
+  min-height: 100vh; min-height: 100dvh;
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+  padding-top: 48px; padding-bottom: 96px;
+  max-width: calc(560px + 2 * var(--gutter));
+}
+.gate .subtitle { margin-bottom: 32px; }
+.gate-text { margin: 24px 0 8px; font-size: 18px; line-height: 1.5; color: var(--ink); max-width: 30em; }
+.gate-note { margin: 12px 0 0; font-size: 14px; color: var(--muted); }
+.gate .link-btn { margin-top: 16px; padding-left: 0; }
+.btn-google {
+  display: inline-flex; align-items: center; gap: 12px;
+  padding: 12px 20px; border-radius: 999px; cursor: pointer;
+  background: #fff; border: 1px solid #dadce0;
+  font-size: 15px; font-weight: 500; color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .06);
+  transition: box-shadow .2s var(--ease), background .2s var(--ease);
+}
+.btn-google:hover { background: #fafafa; box-shadow: var(--shadow-soft); }
+.btn-google:disabled { opacity: .6; cursor: default; }
 
 /* ---------- Grid ---------- */
 main { padding-bottom: 56px; outline: none; }
@@ -72,24 +101,21 @@ main { padding-bottom: 56px; outline: none; }
 
 .card { position: relative; cursor: pointer; min-width: 0; }
 
-/* Image area: a 2:3 slot holding one or two stacked covers (books lying on the page).
-   Only the covers animate, using transform/box-shadow/opacity, so the card's text never moves.
-   Nothing here clips: no overflow: hidden above a cover, so shadows and the slide stay visible. */
+/* Image area: one cover, lying on the page like a physical book. */
 .media { position: relative; aspect-ratio: 2 / 3; margin-bottom: 12px; }
 .cover {
   position: absolute; inset: 0;
   border-radius: var(--book-radius);
   background: var(--surface);                 /* only seen while loading */
   box-shadow: var(--book-shadow);
-  transform-origin: 50% 100%;                 /* tilt from the bottom, like lifting a book off a pile */
-  transition: transform .45s var(--slide-ease), box-shadow .45s var(--slide-ease);
+  /* Mouse-out: settle back quickly. The slower mouse-in timing is on :hover below. */
+  transition: transform .15s ease-out, box-shadow .15s ease-out;
 }
 .cover img, .cover .ph { width: 100%; height: 100%; object-fit: cover; border-radius: var(--book-radius); }
-.cover.en { z-index: 1; }                     /* English cover waits behind the Greek one */
-.cover.gr { z-index: 2; }
+.cover img { opacity: 0; transition: opacity .3s var(--ease); }
+.cover img.is-loaded { opacity: 1; }
 
-/* Book spine + sheen over every cover (card covers and detail-view frames).
-   z-index 1 inside each cover: above the image, below the "Greek edition only" label. */
+/* Book spine + sheen over every cover (cards and detail view). */
 .d-covers .frame { position: relative; }
 .cover::before, .d-covers .frame::before,
 .cover::after, .d-covers .frame::after {
@@ -113,55 +139,22 @@ main { padding-bottom: 56px; outline: none; }
   background: linear-gradient(to right, rgba(255, 255, 255, .06), rgba(255, 255, 255, 0) 40%, rgba(0, 0, 0, .04));
 }
 
-/* Hover (mouse/trackpad only; touch devices just tap through to the detail view). */
+/* Hover (mouse/trackpad only): a simple, smooth lift. */
 @media (hover: hover) {
-  /* Lift the hovered card above its neighbours so the sliding cover passes over the gap, not under it. */
-  .card:hover { z-index: 5; }
-  /* Two editions: pull the Greek cover off the pile to reveal the English one. */
-  .card:hover .stack .cover.gr { transform: translateX(-38%) rotate(-6deg); box-shadow: var(--book-shadow-hover); }
-  .card:hover .stack .cover.en { transform: translateX(8%) scale(1.02); }
-  /* Greek edition only: the usual gentle lift. */
-  .card:hover .media:not(.stack) .cover.gr { transform: translateY(-4px); box-shadow: var(--book-shadow-hover); }
+  .card:hover .cover {
+    transform: translateY(-4px);
+    box-shadow: var(--book-shadow-hover);
+    transition: transform .25s var(--lift-ease), box-shadow .25s var(--lift-ease);
+  }
 }
 /* Keyboard focus on the title shows on the image */
 .card:has(.open:focus-visible) .media { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: var(--book-radius); }
 
-/* "Greek edition only": frosted-glass label, above the cover, spine and shadows. */
-.gr-only {
-  position: absolute; z-index: 4; bottom: 10px; left: 10px;
-  max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  padding: 4px 10px; border-radius: 999px;
-  font-size: 11px; font-weight: 500; line-height: 1.4;
-  color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
-  background: rgba(255, 255, 255, .25);
-  -webkit-backdrop-filter: blur(10px) saturate(160%);
-  backdrop-filter: blur(10px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, .45);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, .12), inset 0 1px 0 rgba(255, 255, 255, .5);
-  pointer-events: none;
-  transition: transform .45s var(--slide-ease);
-}
-/* Same glass, dark text, on very light covers (class set in app.js after measuring the cover). */
-.gr-only.on-light { color: var(--ink); text-shadow: 0 1px 1px rgba(255, 255, 255, .6); border-color: rgba(0, 0, 0, .08); }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .gr-only { background: rgba(255, 255, 255, .85); color: var(--ink); text-shadow: none; }
-}
-@media (hover: hover) {
-  .card:hover .gr-only { transform: translateY(-4px); }   /* rides along with the lifted cover */
-}
-@media (max-width: 743px) {
-  .gr-only { bottom: 8px; left: 8px; max-width: calc(100% - 16px); }
-}
-
 /* Card text */
-.t-gr { margin: 0; font-size: 18px; color: #101010; }
+.t-title { margin: 0; font-size: 18px; color: #101010; }
 .open {
   all: unset; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   cursor: pointer;
-}
-.t-en {
-  margin: 2px 0 0; font-size: 14px; line-height: 1.35; font-style: italic; color: var(--muted);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .meta { margin: 4px 0 0; font-size: 14px; line-height: 1.35; color: #707070; }
 .cats { margin: 2px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
@@ -175,6 +168,15 @@ main { padding-bottom: 56px; outline: none; }
 .ph .ph-a { font-size: 12px; }
 
 .empty { color: var(--muted); padding: 40px 0; }
+
+/* ---------- Soft loading state ---------- */
+@keyframes breathe { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+.skeleton .cover { box-shadow: none; background: var(--surface); animation: breathe 1.6s ease-in-out infinite; }
+.skeleton .cover::before, .skeleton .cover::after { display: none; }
+.skel-line { height: 14px; margin-top: 8px; border-radius: 4px; background: var(--surface); animation: breathe 1.6s ease-in-out infinite; }
+.skel-line.title { height: 18px; width: 80%; margin-top: 0; }
+.skel-line.short { width: 50%; }
+.skel-text { display: inline-block; min-width: 6em; height: 1em; border-radius: 4px; background: var(--surface); animation: breathe 1.6s ease-in-out infinite; vertical-align: middle; }
 
 /* ---------- Detail sheet / modal ---------- */
 dialog.sheet {
@@ -234,14 +236,9 @@ dialog.sheet.open .sheet-inner { transform: translateY(0); }
 .d-sub { margin: 4px 0 0; font-size: 15px; color: var(--muted); }
 .d-read { margin-top: 12px; font-size: 14px; }   /* when I read it; the <hr> below sets it apart */
 .sheet hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
-.d-desc { margin: 0; font-size: 16px; line-height: 1.65; color: var(--ink); }
+.d-desc { margin: 0; font-size: 16px; line-height: 1.65; color: var(--ink); white-space: pre-line; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-}
-/* Reduced motion: no slide or lift; the Greek cover simply crossfades to the English one. */
-@media (prefers-reduced-motion: reduce) and (hover: hover) {
-  .media .cover.gr { transition: opacity .2s ease-out !important; }
-  .card:hover .media .cover, .card:hover .gr-only { transform: none !important; }
-  .card:hover .stack .cover.gr { opacity: 0; }
+  .card:hover .cover { transform: none; }
 }

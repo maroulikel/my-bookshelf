@@ -1,68 +1,44 @@
 # My Bookshelf · Η βιβλιοθήκη μου
 
-A small static site showing every book I've read, styled like a bookshop catalogue.
-No build step and no framework: just `index.html`, `styles.css`, `app.js`, `books.json` and the `covers/` folder.
+A small, invite-only app where friends each have their own bookshelf. Built with React + Vite; books, accounts and cover images live in Supabase. See [docs/PLAN.md](docs/PLAN.md) for the full plan and phases.
 
-## How to add a book
+## Install and run
 
-1. **Add the covers** to `covers/`:
-   - `covers/<id>-gr.jpg`: the Greek edition
-   - `covers/<id>-en.jpg`: the English edition (skip this if there isn't one)
-
-   `<id>` is a short, unique, lowercase name with dashes, e.g. `little-women`.
-   Portrait images about 2:3 work best (e.g. 400×600 or larger).
-
-2. **Add one entry to `books.json`**. Copy an existing entry, paste it at the end of the list (mind the comma between entries), and edit it:
-
-```json
-{
-  "id": "little-women",
-  "title_gr": "Μικρές κυρίες",
-  "title_en": "Little Women",
-  "author": "Louisa May Alcott",
-  "author_gr": "Λουίζα Μέι Άλκοτ",
-  "season": "autumn", "year": 2026,
-  "categories": ["Classics", "Coming-of-Age"],
-  "description": "One or two sentences about the book.",
-  "english_edition": true,
-  "cover_gr": "covers/little-women-gr.jpg",
-  "cover_en": "covers/little-women-en.jpg"
-}
-```
-
-| Field | Notes |
-|---|---|
-| `season` | `"spring"`, `"summer"`, `"autumn"`, `"winter"`, or `null` if you only remember the year |
-| `season_label` | Optional. Shown instead of the season, e.g. `"Winter 2026–27"` for a winter that spans two years. It counts at the end of `year` when sorting |
-| `categories` | Any number, shown as small tags on the card |
-| `english_edition` | `false` if the book was never published in English. Then set `title_en` and `cover_en` to `null`, and the card shows "Greek edition only" |
-| `cover_gr` / `cover_en` | Paths to the images. If a file is missing or broken, the site draws a coloured placeholder with the title and author |
-| `isbn_gr`, `notes` | Optional, for your own reference (not shown on the site) |
-
-3. Upload the changed files. That's it: the book count updates by itself.
-
-> Tip: paste `books.json` into <https://jsonlint.com> if the page shows "Could not load books.json". A missing comma is the usual cause.
-
-## Previewing locally
-
-Browsers won't load `books.json` when you open `index.html` straight from disk. Start a tiny local server in this folder instead:
+You need [Node.js](https://nodejs.org) (LTS).
 
 ```bash
-npx serve .
+npm install
 ```
 
-Or, with Python: `python -m http.server 8000`, then open <http://localhost:8000>.
+```bash
+npm run dev
+```
 
-## Hosting for free
+Then open <http://localhost:5173>. Before the first run, create your `.env` (next section), or the app will say it's missing its settings.
 
-- **Netlify**: drag the whole folder onto <https://app.netlify.com/drop>.
-- **GitHub Pages**: push the folder to a repository, then go to *Settings → Pages* and deploy from the `main` branch root.
+## Settings (`.env`)
 
-## Features
+Copy `.env.example` to `.env` and fill it in from the Supabase dashboard. `.env` is ignored by Git and must never be committed.
 
-- Responsive grid: 2 columns on phones, 3–4 on tablets, 5–6 on desktop
-- Greek cover on each card; on desktop, hovering slides it aside to reveal the English cover behind it
-- The detail view shows both covers and when I read the book (e.g. "🍂 Read in Autumn 2023")
-- Detail view: a bottom sheet on mobile (swipe down to close) and a centred modal on desktop. It closes with ✕, Esc, or a click outside
-- Books are listed most recently read first
-- Deep links: `…/#the-island` opens that book directly
+- `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are the only values the website uses. They're public by design: what anyone can do with them is limited by Row Level Security in the database.
+- `SUPABASE_SECRET_KEY` and `SUPABASE_DB_URL` are for the local scripts only. They have no `VITE_` prefix, so Vite never puts them in the browser.
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Runs the app locally at <http://localhost:5173> |
+| `npm run build` | Builds the production version into `dist/` |
+| `npm run db:push` | Applies new SQL migrations from `supabase/migrations/` to the database |
+| `npm run import:legacy` | One-off: copies the 23 legacy books and their Greek covers into Supabase. Safe to run twice |
+| `npm run check:rls` | Checks, against the real database, that non-members can't read anything. Add an email to also check that account: `npm run check:rls -- someone@gmail.com` |
+
+## How access works
+
+- Anyone can press "Continue with Google", but only accounts in the `members` table can see bookshelves. Everyone else gets the "invite only" page.
+- This is enforced by Row Level Security in the database, not just hidden in the app: without membership, the database returns no books, profiles or cover images.
+- Covers are in a private Storage bucket and shown through signed URLs that expire.
+
+## Legacy files
+
+`legacy/books.json` and `legacy/covers/` are the old static site's data, kept as a backup and used once by `npm run import:legacy`. The app no longer reads them. The six covers listed in `CLAUDE.md` are photos of Maria's own books; never overwrite them.
