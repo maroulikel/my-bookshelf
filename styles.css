@@ -72,21 +72,25 @@ main { padding-bottom: 56px; outline: none; }
 
 .card { position: relative; cursor: pointer; min-width: 0; }
 
-/* Image area: a 2:3 slot holding one or two stacked covers (books lying on the page).
-   Only the covers animate, using transform/box-shadow/opacity, so the card's text never moves.
-   Nothing here clips: no overflow: hidden above a cover, so shadows and the slide stay visible. */
-.media { position: relative; aspect-ratio: 2 / 3; margin-bottom: 12px; }
-.cover {
-  position: absolute; inset: 0;
-  border-radius: var(--book-radius);
+/* Image area: the book's frame. Corners and drop shadow live on the frame, and it clips
+   (overflow: hidden), so the hover slide happens entirely inside the cover's own outline
+   and never overlaps neighbouring cards. The frame's own shadow is drawn outside it,
+   so overflow: hidden doesn't cut it off. */
+.media {
+  position: relative; aspect-ratio: 2 / 3; margin-bottom: 12px;
+  border-radius: var(--book-radius); overflow: hidden;
   background: var(--surface);                 /* only seen while loading */
   box-shadow: var(--book-shadow);
-  transform-origin: 50% 100%;                 /* tilt from the bottom, like lifting a book off a pile */
-  transition: transform .45s var(--slide-ease), box-shadow .45s var(--slide-ease);
+  transition: transform .2s var(--ease), box-shadow .2s var(--ease);
 }
-.cover img, .cover .ph { width: 100%; height: 100%; object-fit: cover; border-radius: var(--book-radius); }
-.cover.en { z-index: 1; }                     /* English cover waits behind the Greek one */
-.cover.gr { z-index: 2; }
+.cover { position: absolute; inset: 0; }
+.cover img, .cover .ph { width: 100%; height: 100%; object-fit: cover; }
+.cover.gr { z-index: 1; }
+/* Two editions: the English cover sits on top, parked just outside the frame on the right.
+   Base-state transitions are the fast mouse-out snap back (150ms ease-in); the slow,
+   smooth mouse-in timing is on the :hover rules below. */
+.stack .cover.en { z-index: 2; transform: translateX(100%); transition: transform .15s ease-in, box-shadow .15s ease-in; }
+.stack .cover.gr { transition: transform .15s ease-in, filter .15s ease-in; }
 
 /* Book spine + sheen over every cover (card covers and detail-view frames).
    z-index 1 inside each cover: above the image, below the "Greek edition only" label. */
@@ -115,14 +119,20 @@ main { padding-bottom: 56px; outline: none; }
 
 /* Hover (mouse/trackpad only; touch devices just tap through to the detail view). */
 @media (hover: hover) {
-  /* Keep the card above its neighbours while hovered and while its animation is still
-     playing back after mouse-out, so the travelling English cover passes over the next card. */
-  .card:hover, .card.is-animating { z-index: 5; }
-  /* Two editions: the English cover comes in from the right and lands on top.
-     That's driven by the Web Animations API in app.js (wireCoverSwap), so it can
-     reverse smoothly from wherever it is if the mouse leaves or comes back mid-way. */
-  /* Greek edition only: the usual gentle lift. */
-  .card:hover .media:not(.stack) .cover.gr { transform: translateY(-4px); box-shadow: var(--book-shadow-hover); }
+  /* Two editions: the English cover slides in from the right over the Greek one,
+     which is pushed back. Slow and smooth on the way in (550ms). */
+  .card:hover .stack .cover.en {
+    transform: translateX(0);
+    box-shadow: -8px 0 16px rgba(0, 0, 0, .25);   /* soft shadow on its leading (left) edge */
+    transition: transform .55s var(--slide-ease), box-shadow .55s var(--slide-ease);
+  }
+  .card:hover .stack .cover.gr {
+    transform: translateX(-18%);
+    filter: brightness(.8);
+    transition: transform .55s var(--slide-ease), filter .55s var(--slide-ease);
+  }
+  /* Greek edition only: the usual gentle lift (the whole frame, label included). */
+  .card:hover .media:not(.stack) { transform: translateY(-4px); box-shadow: var(--book-shadow-hover); }
 }
 /* Keyboard focus on the title shows on the image */
 .card:has(.open:focus-visible) .media { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: var(--book-radius); }
@@ -140,15 +150,11 @@ main { padding-bottom: 56px; outline: none; }
   border: 1px solid rgba(255, 255, 255, .45);
   box-shadow: 0 4px 12px rgba(0, 0, 0, .12), inset 0 1px 0 rgba(255, 255, 255, .5);
   pointer-events: none;
-  transition: transform .45s var(--slide-ease);
 }
 /* Same glass, dark text, on very light covers (class set in app.js after measuring the cover). */
 .gr-only.on-light { color: var(--ink); text-shadow: 0 1px 1px rgba(255, 255, 255, .6); border-color: rgba(0, 0, 0, .08); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .gr-only { background: rgba(255, 255, 255, .85); color: var(--ink); text-shadow: none; }
-}
-@media (hover: hover) {
-  .card:hover .gr-only { transform: translateY(-4px); }   /* rides along with the lifted cover */
 }
 @media (max-width: 743px) {
   .gr-only { bottom: 8px; left: 8px; max-width: calc(100% - 16px); }
@@ -240,9 +246,10 @@ dialog.sheet.open .sheet-inner { transform: translateY(0); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
-/* Reduced motion: no slide or lift; the Greek cover simply crossfades to the English one. */
+/* Reduced motion: no slide or lift; the English cover simply fades in over the Greek one. */
 @media (prefers-reduced-motion: reduce) and (hover: hover) {
-  .media .cover.gr { transition: opacity .2s ease-out !important; }
-  .card:hover .media .cover, .card:hover .gr-only { transform: none !important; }
-  .card:hover .stack .cover.gr { opacity: 0; }
+  .stack .cover.en { transform: none; opacity: 0; transition: opacity .2s ease-out !important; }
+  .card:hover .stack .cover.en { opacity: 1; box-shadow: none; }
+  .card:hover .stack .cover.gr { transform: none; filter: none; }
+  .card:hover .media:not(.stack) { transform: none; }
 }
