@@ -88,7 +88,75 @@
     grid.innerHTML = list.map(cardHTML).join('');
     wireImageFallbacks(grid);
     grid.querySelectorAll('.gr-only').forEach(adaptLabel);
+    grid.querySelectorAll('.media.stack').forEach(wireCoverSwap);
     $('#empty').hidden = list.length > 0;
+  }
+
+  // Hover: the English cover slides out to the right from behind the Greek one, switches to
+  // the front at its furthest point, and slides back to land on top; the Greek cover recedes.
+  // One Web Animation per cover, played forwards on mouse-in and backwards on mouse-out, so an
+  // interruption reverses smoothly from the current point instead of restarting.
+  const SWAP_MS = 600;
+  const SWAP_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+  const canHover = matchMedia('(hover: hover)');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  function wireCoverSwap(media) {
+    const card = media.closest('.card');
+    const en = media.querySelector('.cover.en');
+    const gr = media.querySelector('.cover.gr');
+    if (!en || !gr || !en.animate) return;
+    const css = getComputedStyle(document.documentElement);
+    const rest = css.getPropertyValue('--book-shadow').trim();
+    const lifted = css.getPropertyValue('--book-shadow-hover').trim();
+    let anims = null;
+
+    const build = () => {
+      const opts = { duration: SWAP_MS, fill: 'both' };
+      anims = [
+        en.animate([
+          { offset: 0,   transform: 'translateX(0) rotate(0deg)',   zIndex: 1, boxShadow: rest, easing: SWAP_EASE },
+          { offset: 0.5, transform: 'translateX(55%) rotate(2deg)', zIndex: 1, boxShadow: lifted },
+          // Same offset twice: the cover moves to the front exactly at its furthest point.
+          { offset: 0.5, transform: 'translateX(55%) rotate(2deg)', zIndex: 3, boxShadow: lifted, easing: SWAP_EASE },
+          { offset: 1,   transform: 'translateX(0) rotate(0deg)',   zIndex: 3, boxShadow: lifted },
+        ], opts),
+        gr.animate([
+          { transform: 'translateX(0) scale(1)', boxShadow: rest },
+          { transform: 'translateX(-4%) scale(0.96)', boxShadow: '2px 6px 14px rgba(0, 0, 0, .3)' },
+        ], { ...opts, easing: SWAP_EASE }),
+      ];
+      anims.forEach((a) => a.pause());
+      anims[0].addEventListener('finish', () => {
+        // Back at rest after a mouse-out: let the card drop back to its normal stacking level.
+        if (anims[0].playbackRate < 0) card.classList.remove('is-animating');
+      });
+    };
+
+    const play = (dir) => {
+      if (!anims) build();
+      card.classList.add('is-animating');
+      anims.forEach((a) => {
+        // Mid-flight: just turn it round; the animation carries on from where it is.
+        if (a.playState === 'running') { a.playbackRate = dir; return; }
+        // Paused or finished: only play if there is somewhere to go. Calling play() at the
+        // end we're heading for would "auto-rewind" to the opposite end and make the covers jump.
+        const t = a.currentTime || 0;
+        if ((dir < 0 && t <= 0) || (dir > 0 && t >= SWAP_MS)) return;
+        a.playbackRate = dir;
+        a.play();
+      });
+      if (dir < 0 && (anims[0].currentTime || 0) <= 0 && anims[0].playState !== 'running') card.classList.remove('is-animating');
+    };
+
+    card.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse' || !canHover.matches || reduceMotion.matches) return;
+      play(1);
+    });
+    card.addEventListener('pointerleave', (e) => {
+      if (!anims || e.pointerType !== 'mouse') return;
+      play(-1);
+    });
   }
 
   // White glass text disappears on very light covers (e.g. «Ημιτελείς"), so measure the

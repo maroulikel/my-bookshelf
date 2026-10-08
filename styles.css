@@ -115,11 +115,12 @@ main { padding-bottom: 56px; outline: none; }
 
 /* Hover (mouse/trackpad only; touch devices just tap through to the detail view). */
 @media (hover: hover) {
-  /* Lift the hovered card above its neighbours so the sliding cover passes over the gap, not under it. */
-  .card:hover { z-index: 5; }
-  /* Two editions: pull the Greek cover off the pile to reveal the English one. */
-  .card:hover .stack .cover.gr { transform: translateX(-38%) rotate(-6deg); box-shadow: var(--book-shadow-hover); }
-  .card:hover .stack .cover.en { transform: translateX(8%) scale(1.02); }
+  /* Keep the card above its neighbours while hovered and while its animation is still
+     playing back after mouse-out, so the travelling English cover passes over the next card. */
+  .card:hover, .card.is-animating { z-index: 5; }
+  /* Two editions: the English cover comes in from the right and lands on top.
+     That's driven by the Web Animations API in app.js (wireCoverSwap), so it can
+     reverse smoothly from wherever it is if the mouse leaves or comes back mid-way. */
   /* Greek edition only: the usual gentle lift. */
   .card:hover .media:not(.stack) .cover.gr { transform: translateY(-4px); box-shadow: var(--book-shadow-hover); }
 }
