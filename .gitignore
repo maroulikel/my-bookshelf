@@ -1,0 +1,17 @@
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+.vscode/
+.idea/
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# Node / Python tooling, if ever used for local previews
+node_modules/
+__pycache__/
+
+# Temporary test pages
+_*.html
