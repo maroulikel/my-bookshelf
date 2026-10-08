@@ -1,4 +1,6 @@
 // Full-page screens shown before the bookshelf: signed out, and signed in without an invite.
+import { useT } from '../i18n/index.jsx';
+import LangSwitch from './LangSwitch.jsx';
 
 const GoogleLogo = () => (
   <svg viewBox="0 0 48 48" aria-hidden="true" width="18" height="18">
@@ -9,26 +11,51 @@ const GoogleLogo = () => (
   </svg>
 );
 
-export function SignIn({ onSignIn, busy, error }) {
+function GateLayout({ children }) {
   return (
-    <section className="gate wrap">
-      <h1>My Bookshelf</h1>
-      <p className="subtitle"><span lang="el">Η βιβλιοθήκη μου</span></p>
+    <>
+      <div className="gate-top wrap"><LangSwitch /></div>
+      <section className="gate wrap">{children}</section>
+    </>
+  );
+}
+
+export function SignIn({ onSignIn, busy, error }) {
+  const t = useT();
+  return (
+    <GateLayout>
+      <h1>{t('app.name')}</h1>
+      <p className="subtitle">{t('auth.tagline')}</p>
       <button type="button" className="btn-google" onClick={onSignIn} disabled={busy}>
-        <GoogleLogo /> Continue with Google
+        <GoogleLogo /> {t('auth.continueWithGoogle')}
       </button>
       {error && <p className="gate-note" role="alert">{error}</p>}
-    </section>
+    </GateLayout>
   );
 }
 
 export function InviteOnly({ email, onSignOut }) {
+  const t = useT();
   return (
-    <section className="gate wrap">
-      <h1>My Bookshelf</h1>
-      <p className="gate-text">This bookshelf is invite only. Ask Maria for an invite.</p>
-      {email && <p className="gate-note">Signed in as {email}</p>}
-      <button type="button" className="link-btn" onClick={onSignOut}>Sign out</button>
-    </section>
+    <GateLayout>
+      <h1>{t('app.name')}</h1>
+      <p className="gate-text">{t('auth.inviteOnly')}</p>
+      {email && <p className="gate-note">{t('auth.signedInAs', { email })}</p>}
+      <button type="button" className="link-btn" onClick={onSignOut}>{t('auth.signOut')}</button>
+    </GateLayout>
+  );
+}
+
+// Signed in, but loading the membership or profile failed (e.g. no connection).
+// `message` null: still loading (shown blank for a moment).
+export function LoadError({ message, onSignOut }) {
+  const t = useT();
+  if (!message) return null;
+  return (
+    <GateLayout>
+      <h1>{t('app.name')}</h1>
+      <p className="gate-text" role="alert">{t('books.loadError', { message })}</p>
+      <button type="button" className="link-btn" onClick={onSignOut}>{t('auth.signOut')}</button>
+    </GateLayout>
   );
 }

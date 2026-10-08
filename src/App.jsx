@@ -1,11 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Header from './components/Header.jsx';
-import BookGrid from './components/BookGrid.jsx';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import TopBar from './components/TopBar.jsx';
 import BookDetail from './components/BookDetail.jsx';
-import { SignIn, InviteOnly } from './components/Gate.jsx';
+import { SignIn, InviteOnly, LoadError } from './components/Gate.jsx';
+import { activeTab } from './components/Tabs.jsx';
+import MyShelfPage from './pages/MyShelfPage.jsx';
+import FriendsPage from './pages/FriendsPage.jsx';
+import { useI18n } from './i18n/index.jsx';
 import { supabase, configError } from './lib/supabase.js';
-import { isMember, loadProfile, loadShelf, clearSignedUrlCache } from './lib/books.js';
+import { isMember, loadMemberProfiles, loadShelf, loadFriendsBooks, saveLanguage, clearSignedUrlCache } from './lib/books.js';
 import { sortByMostRecentlyRead } from './lib/reading.js';
+import { shelfTitle, fromShelfName } from './lib/shelves.js';
 
 // Error passed back by Supabase/Google in the URL after a failed sign-in, if any.
 function signInErrorFromUrl() {
@@ -14,13 +19,18 @@ function signInErrorFromUrl() {
 }
 
 export default function App() {
+  const { t, lang, setLang } = useI18n();
+  const { pathname } = useLocation();
+
   // 'starting' → 'signedOut' | 'checking' → 'notMember' | 'member'
   const [status, setStatus] = useState(configError ? 'error' : 'starting');
   const [session, setSession] = useState(null);
-  const [profile, setProfile] = useState(null);
-  const [books, setBooks] = useState(null); // null while loading
-  const [error, setError] = useState(configError || signInErrorFromUrl());
+  const [profiles, setProfiles] = useState(null);
+  const [myBooks, setMyBooks] = useState(null);         // null while loading
+  const [friendsBooks, setFriendsBooks] = useState(null);
+  const [error, setError] = useState(configError ? 'config' : signInErrorFromUrl());
   const [busy, setBusy] = useState(false);
+  const languageAppliedFor = useRef(null);
 
   // Follow the sign-in state.
   useEffect(() => {
@@ -36,7 +46,7 @@ export default function App() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  // Signed in: is this account a member? Then load the profile and shelf.
+  // Signed in: is this account a member? Then load profiles and both shelves.
   const userId = session?.user?.id;
   useEffect(() => {
     if (!userId) return;
@@ -46,42 +56,79 @@ export default function App() {
       try {
         if (!(await isMember())) { if (!cancelled) setStatus('notMember'); return; }
         if (cancelled) return;
-        setStatus('member');
-        setError(null); // drop any earlier sign-in error now that we're in
-        setBooks(null);
-        const [p, shelf] = await Promise.all([loadProfile(userId), loadShelf(userId, userId)]);
+        setMyBooks(null);
+        setFriendsBooks(null);
+        const people = await loadMemberProfiles();
         if (cancelled) return;
-        setProfile(p);
-        setBooks(sortByMostRecentlyRead(shelf));
+        setProfiles(people);
+        setError(null); // drop any earlier sign-in error now that we're in
+        setStatus('member');
+        const [mine, others] = await Promise.all([loadShelf(userId, userId), loadFriendsBooks(userId)]);
+        if (cancelled) return;
+        setMyBooks(sortByMostRecentlyRead(mine));
+        setFriendsBooks(others);
       } catch (e) {
-        if (!cancelled) setError(e.message || String(e));
+        if (cancelled) return;
+        setError(e.message || String(e));
+        // Before we're in (membership/profile failed): an error screen. After: the shelf shows the error.
+        setStatus((s) => (s === 'member' ? s : 'loadError'));
       }
     })();
     return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
 
-  // Page title = the signed-in person's shelf title.
+  const me = useMemo(() => profiles?.find((p) => p.id === userId) || null, [profiles, userId]);
+
+  // Signed in: the language comes from the profile (once per sign-in; after that, the switch rules).
   useEffect(() => {
-    document.title = status === 'member' && profile?.shelf_title ? profile.shelf_title : 'My Bookshelf';
-  }, [status, profile]);
+    if (me?.ui_language && languageAppliedFor.current !== me.id) {
+      languageAppliedFor.current = me.id;
+      if (me.ui_language !== lang) setLang(me.ui_language);
+    }
+  }, [me, lang, setLang]);
+
+  const changeLanguage = async (next) => {
+    setProfiles((ps) => ps?.map((p) => (p.id === userId ? { ...p, ui_language: next } : p)));
+    // The switch is instant; saving to the profile (so it follows you to other devices)
+    // happens in the background, with one retry.
+    try {
+      await saveLanguage(userId, next);
+    } catch {
+      try { await saveLanguage(userId, next); } catch (e) { console.warn('Could not save the language to the profile:', e); }
+    }
+  };
+
+  // Page title follows the screen and the language.
+  useEffect(() => {
+    let title = t('app.name');
+    if (status === 'member' && me) {
+      title = activeTab(pathname).path === '/friends'
+        ? `${t('tabs.friends')} · ${t('app.name')}`
+        : shelfTitle(me, lang);
+    }
+    document.title = title;
+  }, [status, me, lang, pathname, t]);
 
   const signIn = async () => {
     setBusy(true);
     setError(null);
     const { error: e } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: location.origin + location.pathname },
+      options: { redirectTo: location.origin + location.pathname + location.search },
     });
     if (e) { setError(e.message); setBusy(false); }
   };
   const signOut = async () => {
     clearSignedUrlCache();
-    setProfile(null);
-    setBooks(null);
+    languageAppliedFor.current = null;
+    setProfiles(null);
+    setMyBooks(null);
+    setFriendsBooks(null);
     await supabase.auth.signOut();
   };
 
-  // ----- Detail view, with #book-id deep links -----
+  // ----- Detail view, with #book-id deep links (on either tab) -----
   const [openId, setOpenId] = useState(() => decodeURIComponent(location.hash.slice(1)) || null);
   const lastTrigger = useRef(null);
   useEffect(() => {
@@ -91,34 +138,47 @@ export default function App() {
   }, []);
   const openBook = (id, trigger) => {
     lastTrigger.current = trigger || null;
-    history.replaceState(null, '', `#${id}`);
+    history.replaceState(history.state, '', `${location.pathname}${location.search}#${id}`);
     setOpenId(id);
   };
   const closeBook = () => {
-    history.replaceState(null, '', location.pathname + location.search);
+    history.replaceState(history.state, '', location.pathname + location.search);
     setOpenId(null);
   };
-  const openBookData = useMemo(() => books?.find((b) => b.id === openId) || null, [books, openId]);
+  const openBookData = useMemo(
+    () => [...(myBooks || []), ...(friendsBooks || [])].find((b) => b.id === openId) || null,
+    [myBooks, friendsBooks, openId],
+  );
+  const owner = openBookData && openBookData.owner_id !== userId
+    ? profiles?.find((p) => p.id === openBookData.owner_id) : null;
 
   // ----- Screens -----
-  if (status === 'error') return <SignIn onSignIn={() => {}} busy error={error} />;
+  const errorText = error === 'config' ? t('auth.missingConfig') : error;
+  if (status === 'error') return <SignIn onSignIn={() => {}} busy error={errorText} />;
   if (status === 'starting' || status === 'checking') return null; // a split second; avoids flashing the wrong screen
-  if (status === 'signedOut') return <SignIn onSignIn={signIn} busy={busy} error={error} />;
+  if (status === 'signedOut') return <SignIn onSignIn={signIn} busy={busy} error={errorText} />;
   if (status === 'notMember') return <InviteOnly email={session?.user?.email} onSignOut={signOut} />;
+  if (status === 'loadError' || !me) {
+    return <LoadError message={status === 'loadError' ? errorText : null} onSignOut={signOut} />;
+  }
 
-  const count = books?.length;
+  const meta = session?.user?.user_metadata || {};
+  const user = { name: me.display_name, email: session?.user?.email, photoUrl: meta.avatar_url || meta.picture };
+
   return (
     <>
-      <Header
-        title={profile?.shelf_title || <span className="skel-text" aria-label="Loading" />}
-        subtitle={count == null ? <span className="skel-text" /> : `${count} ${count === 1 ? 'book' : 'books'}`}
-        onSignOut={signOut}
+      <TopBar user={user} onLanguageChange={changeLanguage} onSignOut={signOut} />
+      <Routes>
+        <Route path="/" element={<MyShelfPage me={me} books={myBooks} error={error} onOpen={openBook} />} />
+        <Route path="/friends" element={<FriendsPage me={me} profiles={profiles} books={friendsBooks} error={error} onOpen={openBook} />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      <BookDetail
+        book={openBookData}
+        fromShelf={owner ? fromShelfName(owner, lang) : null}
+        onClose={closeBook}
+        returnFocusTo={lastTrigger}
       />
-      <main className="wrap" tabIndex={-1}>
-        {error ? <p className="empty" role="alert">Something went wrong loading the books: {error}</p>
-          : <BookGrid books={books || []} loading={books == null} onOpen={openBook} />}
-      </main>
-      <BookDetail book={openBookData} onClose={closeBook} returnFocusTo={lastTrigger} />
     </>
   );
 }

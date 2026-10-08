@@ -32,6 +32,12 @@ Copy `.env.example` to `.env` and fill it in from the Supabase dashboard. `.env`
 | `npm run db:push` | Applies new SQL migrations from `supabase/migrations/` to the database |
 | `npm run import:legacy` | One-off: copies the 23 legacy books and their Greek covers into Supabase. Safe to run twice |
 | `npm run check:rls` | Checks, against the real database, that non-members can't read anything. Add an email to also check that account: `npm run check:rls -- someone@gmail.com` |
+| `npm run seed:test-friends -- --yes` | Dev only: adds two fake members (Test Friend A and B) with a few books, to try out the Friends tab. Without `--yes` it only shows what it would do |
+| `npm run remove:test-friends -- --yes` | Deletes those fake members completely (accounts, profiles, books, cover files) |
+
+## Languages
+
+The interface is in Greek and English (ΕΛ | EN in the header). All UI text lives in `src/i18n/el.json` and `src/i18n/en.json`; components get it through `useT()`. Book data (titles, authors, summaries) is never translated. Categories are stored as fixed keys (e.g. `historical-fiction`) and translated through the same files; the allowed list is in `src/i18n/categories.js` and enforced by the database.
 
 ## How access works
 

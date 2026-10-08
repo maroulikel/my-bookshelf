@@ -38,7 +38,7 @@ console.log(`Admin: ${adminEmail} (${uid})`);
 // 1. Profile + membership
 {
   const { error: e1 } = await supabase.from('profiles').upsert({
-    id: uid, display_name: 'Maria', shelf_title: "Maria's bookshelf", ui_language: 'el', is_admin: true,
+    id: uid, display_name: 'Maria', shelf_title_el: 'Η βιβλιοθήκη της Μαρίας', shelf_title_en: "Maria's bookshelf", ui_language: 'el', is_admin: true,
   });
   if (e1) throw e1;
   const { error: e2 } = await supabase.from('members').upsert({ user_id: uid }, { onConflict: 'user_id', ignoreDuplicates: true });
@@ -72,7 +72,8 @@ for (const [i, b] of legacy.entries()) {
     language: 'el',
     publisher,
     isbn: b.isbn_gr ?? null,
-    categories: b.categories ?? [],
+    // Same conversion as the Phase 2 migration: 'Historical Fiction' -> 'historical-fiction'.
+    categories: [...new Set((b.categories ?? []).map((c) => c.trim().toLowerCase().replace(/\s+/g, '-')))],
     summary: b.description && b.description !== 'TODO' ? b.description : null,
     summary_language: 'en',
     read_season: b.season ?? null,
