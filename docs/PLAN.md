@@ -10,7 +10,7 @@ An invite-only app where each person has their own bookshelf (e.g. "Maria's book
 - **Sign-in:** Google only, via Supabase Auth.
 - **Invite only:** anyone can press "Continue with Google", but only people with an invite become members. Non-members see a friendly page saying it's invite-only, and nothing else. Membership is enforced in the database with Row Level Security, not just hidden in the UI.
 - **Visibility:** everyone who's a member sees all bookshelves.
-- **Data:** Supabase (Postgres + Storage). Covers and back-cover photos are stored in a private bucket and shown via signed URLs or authenticated access, never as public links.
+- **Data:** Supabase (Postgres + Storage), hosted in the EU (Ireland, eu-west-1). Supabase has no Greek region; Ireland keeps the data under EU rules and the speed difference from Frankfurt is negligible. Covers and back-cover photos are stored in a private bucket and shown via signed URLs or authenticated access, never as public links.
 - **AI reading of book photos (Phase 4):** Claude API, called only from a server-side function (Supabase Edge Function). The API key never goes in frontend code or Git.
 - **Hosting (later):** Vercel, connected to the private GitHub repo. Vercel builds the app automatically.
 - **Mobile:** a Progressive Web App (Phase 6), installable via "Add to Home Screen". No App Store / Play Store app.
