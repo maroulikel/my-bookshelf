@@ -18,4 +18,4 @@ Read docs/PLAN.md before working on any phase. Update its checklist when a phase
 ## Project notes
 - React + Vite app. Run locally with `npm run dev`. Book data lives in Supabase.
 - The covers in legacy/covers/ named shell-seekers-gr.jpg, the-island-gr.jpg, sleeping-tiger-gr.jpg, schopenhauer-cure-gr.jpg, woman-in-the-library-gr.jpg and blue-bedroom-gr.jpg are photos of my own books (also uploaded to Supabase Storage). Never overwrite or re-download them.
-- This is a personal showcase, not a shop: don't add search, filters, sorting, prices or carts.
+- This is a personal showcase among friends, not a shop: no prices, carts, ratings or shop-style search/sorting. The only filters are the ones in docs/PLAN.md (friend and category on the Friends tab).

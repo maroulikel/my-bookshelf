@@ -1,0 +1,94 @@
+{
+  "app": {
+    "name": "Βιβλιοθήκη",
+    "description": "Μια βιβλιοθήκη για φίλους, μόνο με πρόσκληση."
+  },
+  "lang": {
+    "switchLabel": "Γλώσσα",
+    "el": "ΕΛ",
+    "en": "EN",
+    "elName": "Ελληνικά",
+    "enName": "English"
+  },
+  "auth": {
+    "tagline": "Όλα τα βιβλία που διαβάσαμε, μοιρασμένα με φίλους.",
+    "continueWithGoogle": "Συνέχεια με Google",
+    "inviteOnly": "Σε αυτή τη βιβλιοθήκη μπαίνει κανείς μόνο με πρόσκληση. Ζήτα μία από τη Μαρία.",
+    "signedInAs": "Έχεις συνδεθεί ως {email}",
+    "signOut": "Αποσύνδεση",
+    "missingConfig": "Λείπουν οι ρυθμίσεις της εφαρμογής. Αντίγραψε το .env.example σε .env, συμπλήρωσέ το και ξεκίνα ξανά το npm run dev."
+  },
+  "menu": {
+    "account": "Μενού λογαριασμού"
+  },
+  "tabs": {
+    "label": "Βιβλιοθήκες",
+    "mine": "Η βιβλιοθήκη μου",
+    "friends": "Οι βιβλιοθήκες των φίλων",
+    "friendsShort": "Φίλοι"
+  },
+  "books": {
+    "count_one": "{count} βιβλίο",
+    "count_other": "{count} βιβλία",
+    "loading": "Φόρτωση βιβλίων…",
+    "empty": "Δεν υπάρχουν ακόμα βιβλία σε αυτό το ράφι.",
+    "loadError": "Κάτι πήγε στραβά με τη φόρτωση των βιβλίων: {message}"
+  },
+  "friends": {
+    "friendLabel": "Φίλος/η",
+    "categoryLabel": "Κατηγορία",
+    "allFriends": "Όλοι οι φίλοι",
+    "allCategories": "Όλες οι κατηγορίες",
+    "option": "{name} ({count})",
+    "noFriends": "Δεν υπάρχουν ακόμα φίλοι εδώ.",
+    "noMatches": "Κανένα βιβλίο δεν ταιριάζει με αυτά τα φίλτρα.",
+    "clearFilters": "Καθαρισμός φίλτρων",
+    "shelfHeading": "{shelf} · {count}"
+  },
+  "detail": {
+    "close": "Κλείσιμο",
+    "front": "Εξώφυλλο",
+    "back": "Οπισθόφυλλο",
+    "coverOf": "Εξώφυλλο του βιβλίου {title}",
+    "backCoverOf": "Οπισθόφυλλο του βιβλίου {title}",
+    "coverMissing": "{title}, δεν υπάρχει εξώφυλλο",
+    "fromShelf": "Από {shelf}"
+  },
+  "read": {
+    "inSeason": "{emoji} Το διάβασα {season} του {year}",
+    "inYear": "📖 Το διάβασα το {year}"
+  },
+  "seasons": {
+    "spring": "την Άνοιξη",
+    "summer": "το Καλοκαίρι",
+    "autumn": "το Φθινόπωρο",
+    "winter": "τον Χειμώνα"
+  },
+  "categories": {
+    "biography": "Βιογραφία",
+    "classics": "Κλασικά",
+    "coming-of-age": "Ενηλικίωση",
+    "contemporary-fiction": "Σύγχρονη πεζογραφία",
+    "crime": "Αστυνομικό",
+    "dystopian": "Δυστοπία",
+    "family-drama": "Οικογενειακό δράμα",
+    "family-saga": "Οικογενειακή σάγκα",
+    "fantasy": "Φαντασία",
+    "greek-literature": "Ελληνική λογοτεχνία",
+    "historical-fiction": "Ιστορικό μυθιστόρημα",
+    "literary-fiction": "Λογοτεχνική πεζογραφία",
+    "magical-realism": "Μαγικός ρεαλισμός",
+    "mystery": "Μυστήριο",
+    "non-fiction": "Μη μυθοπλασία",
+    "philosophical-fiction": "Φιλοσοφικό μυθιστόρημα",
+    "poetry": "Ποίηση",
+    "psychological": "Ψυχολογικό",
+    "rom-com": "Ρομαντική κομεντί",
+    "romance": "Ρομαντικό",
+    "science-fiction": "Επιστημονική φαντασία",
+    "self-help": "Αυτοβελτίωση",
+    "short-stories": "Διηγήματα",
+    "thriller": "Θρίλερ",
+    "young-adult": "Νεανική λογοτεχνία"
+  }
+}

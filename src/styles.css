@@ -41,14 +41,98 @@ button { font: inherit; color: inherit; }
 
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-/* ---------- Header ---------- */
-.site-header {
-  padding-top: 32px; padding-bottom: 28px;
-  display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
-@media (min-width: 744px) { .site-header { padding-top: 48px; padding-bottom: 36px; } }
+
+/* ---------- App bar (name left; ΕΛ|EN + avatar right) ---------- */
+:root { --appbar-h: 60px; }
+@media (min-width: 744px) { :root { --appbar-h: 68px; } }
+.appbar { background: var(--bg); position: relative; z-index: 30; }
+.appbar-inner { height: var(--appbar-h); display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.brand {
+  font-family: var(--serif); font-weight: 400; font-synthesis: none; letter-spacing: .01em;
+  font-size: 24px; color: var(--ink); text-decoration: none;
+}
+.appbar-actions { display: flex; align-items: center; gap: 16px; }
+
+.lang-switch { display: flex; align-items: center; font-size: 13px; }
+.lang-switch button {
+  background: none; border: 0; padding: 6px 4px; cursor: pointer;
+  font-size: 13px; font-weight: 500; letter-spacing: .04em; color: var(--muted);
+  transition: color .15s var(--ease);
+}
+.lang-switch button:hover { color: var(--ink); }
+.lang-switch button.is-active { color: #222222; }
+.lang-sep { color: var(--line); padding: 0 2px; }
+
+.avatar-menu { position: relative; }
+.avatar {
+  width: 36px; height: 36px; padding: 0; border-radius: 50%; overflow: hidden; cursor: pointer;
+  display: grid; place-items: center;
+  background: var(--surface); border: 1px solid var(--line);
+  font-size: 15px; font-weight: 500; color: var(--ink);
+  transition: box-shadow .2s var(--ease);
+}
+.avatar:hover, .avatar[aria-expanded="true"] { box-shadow: var(--shadow-soft); }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.menu {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 40;
+  min-width: 220px; padding: 8px; border-radius: var(--radius);
+  background: #fff; box-shadow: var(--shadow-soft); border: 1px solid var(--line);
+}
+.menu-head { padding: 8px 10px 10px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+.menu-name { font-size: 15px; font-weight: 500; }
+.menu-email { font-size: 13px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+.menu-item {
+  display: block; width: 100%; text-align: left; padding: 9px 10px; border-radius: 8px;
+  background: none; border: 0; cursor: pointer; font-size: 14px;
+}
+.menu-item:hover, .menu-item:focus-visible { background: var(--surface); }
+
+/* ---------- Main tabs ---------- */
+/* Desktop: under the header, left-aligned, subtle underline; header + tabs stay at the top. */
+.tabs-bar { background: var(--bg); border-bottom: 1px solid transparent; transition: border-color .2s var(--ease); z-index: 20; }
+.tabs-bar.is-scrolled { border-bottom-color: var(--line); }
+.tabs { display: flex; gap: 28px; }
+.tab {
+  position: relative; display: inline-block; padding: 10px 0 12px;
+  font-size: 15px; color: var(--muted); text-decoration: none; white-space: nowrap;
+  transition: color .15s var(--ease);
+}
+.tab:hover { color: var(--ink); }
+.tab.is-active { color: var(--ink); }
+.tab::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 1px;
+  background: var(--ink); transform: scaleX(0); transition: transform .25s var(--lift-ease);
+}
+.tab.is-active::after { transform: scaleX(1); }
+@media (min-width: 744px) {
+  .appbar { position: sticky; top: 0; }
+  .tabs-bar { position: sticky; top: var(--appbar-h); }
+}
+/* Phones: the header scrolls away; the tabs are a full-width segmented control that sticks. */
+@media (max-width: 743px) {
+  .tabs-bar { position: sticky; top: 0; padding: 8px 0; }
+  .tabs { gap: 0; padding: 3px; border-radius: 999px; background: var(--surface); }
+  .tab {
+    flex: 1; text-align: center; padding: 8px 6px; border-radius: 999px;
+    font-size: 14px; overflow: hidden; text-overflow: ellipsis;
+    transition: color .15s var(--ease), background .2s var(--ease), box-shadow .2s var(--ease);
+  }
+  .tab::after { display: none; }
+  .tab.is-active { background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+}
+
+/* ---------- Page heading ---------- */
+.page { padding-top: 24px; }
+@media (min-width: 744px) { .page { padding-top: 32px; } }
+.page-head { margin-bottom: 28px; }
+@media (min-width: 744px) { .page-head { margin-bottom: 36px; } }
+
 /* GFS Didot has a single (regular) weight: never let the browser fake a bold. */
-h1, .subtitle, .t-title, .d-title, .ph .ph-t {
+h1, .subtitle, .t-title, .d-title, .ph .ph-t, .shelf-heading {
   font-family: var(--serif); font-weight: 400; font-synthesis: none;
   line-height: 1.2; letter-spacing: .01em;
 }
@@ -66,9 +150,45 @@ h1 { margin: 0; font-size: 36px; }
 }
 .link-btn:hover { color: var(--ink); text-decoration-color: currentColor; }
 
+/* ---------- Friends tab: filters, shelf groups, empty states ---------- */
+.filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 32px; }
+.select-pill { position: relative; display: inline-block; }
+.select-pill select {
+  appearance: none; -webkit-appearance: none;
+  min-width: 200px; max-width: 100%; padding: 9px 38px 9px 16px;
+  font: inherit; font-size: 14px; color: var(--ink); cursor: pointer;
+  background: #fff; border: 1px solid #dddddd; border-radius: 999px;
+  transition: border-color .15s var(--ease), box-shadow .15s var(--ease);
+}
+.select-pill select:hover { border-color: #b0b0b0; }
+.select-pill select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.select-pill select:disabled { color: var(--muted); cursor: default; }
+.select-pill::after { /* small chevron */
+  content: ""; position: absolute; right: 16px; top: 50%; width: 7px; height: 7px; pointer-events: none;
+  border-right: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink);
+  transform: translateY(-70%) rotate(45deg);
+}
+@media (max-width: 743px) {
+  .filters { flex-direction: column; gap: 10px; margin-bottom: 28px; }
+  .select-pill, .select-pill select { width: 100%; }
+}
+
+.shelf-group + .shelf-group { margin-top: 56px; }
+.shelf-heading { margin: 0 0 24px; font-size: 26px; color: var(--ink); }
+
+.empty-state { text-align: center; color: var(--muted); padding: 64px 0; font-size: 16px; }
+.empty-state p { margin: 0 0 16px; }
+.btn-pill {
+  padding: 9px 18px; border-radius: 999px; cursor: pointer;
+  background: #fff; border: 1px solid #dddddd; font-size: 14px; color: var(--ink);
+  transition: border-color .15s var(--ease), box-shadow .15s var(--ease);
+}
+.btn-pill:hover { border-color: #b0b0b0; box-shadow: var(--shadow-soft); }
+
 /* ---------- Sign-in / invite-only screens ---------- */
+.gate-top { display: flex; justify-content: flex-end; padding-top: 16px; }
 .gate {
-  min-height: 100vh; min-height: 100dvh;
+  min-height: calc(100vh - 64px); min-height: calc(100dvh - 64px); /* minus the language switch row */
   display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
   padding-top: 48px; padding-bottom: 96px;
   max-width: calc(560px + 2 * var(--gutter));
@@ -235,10 +355,18 @@ dialog.sheet.open .sheet-inner { transform: translateY(0); }
 .d-title { margin: 0; font-size: 26px; }
 .d-sub { margin: 4px 0 0; font-size: 15px; color: var(--muted); }
 .d-read { margin-top: 12px; font-size: 14px; }   /* when I read it; the <hr> below sets it apart */
+.d-from { margin: 6px 0 0; font-size: 14px; color: var(--muted); font-style: italic; }  /* "From Chrisanthi's bookshelf" */
 .sheet hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
 .d-desc { margin: 0; font-size: 16px; line-height: 1.65; color: var(--ink); white-space: pre-line; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .card:hover .cover { transform: none; }
+}
+
+/* Long tab labels get a short form on phones ("Οι βιβλιοθήκες των φίλων" -> "Φίλοι"). */
+.tab-short { display: none; }
+@media (max-width: 743px) {
+  .tab-full { display: none; }
+  .tab-short { display: inline; }
 }

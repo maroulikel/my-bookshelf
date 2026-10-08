@@ -1,0 +1,94 @@
+{
+  "app": {
+    "name": "Bookshelf",
+    "description": "An invite-only bookshelf for friends."
+  },
+  "lang": {
+    "switchLabel": "Language",
+    "el": "ΕΛ",
+    "en": "EN",
+    "elName": "Ελληνικά",
+    "enName": "English"
+  },
+  "auth": {
+    "tagline": "Every book we've read, shared with friends.",
+    "continueWithGoogle": "Continue with Google",
+    "inviteOnly": "This bookshelf is invite only. Ask Maria for an invite.",
+    "signedInAs": "Signed in as {email}",
+    "signOut": "Sign out",
+    "missingConfig": "The app is missing its settings. Copy .env.example to .env, fill it in and restart npm run dev."
+  },
+  "menu": {
+    "account": "Account menu"
+  },
+  "tabs": {
+    "label": "Bookshelves",
+    "mine": "My bookshelf",
+    "friends": "Friends' bookshelves",
+    "friendsShort": "Friends"
+  },
+  "books": {
+    "count_one": "{count} book",
+    "count_other": "{count} books",
+    "loading": "Loading books…",
+    "empty": "No books on this shelf yet.",
+    "loadError": "Something went wrong loading the books: {message}"
+  },
+  "friends": {
+    "friendLabel": "Friend",
+    "categoryLabel": "Category",
+    "allFriends": "All friends",
+    "allCategories": "All categories",
+    "option": "{name} ({count})",
+    "noFriends": "No friends here yet.",
+    "noMatches": "No books match these filters.",
+    "clearFilters": "Clear filters",
+    "shelfHeading": "{shelf} · {count}"
+  },
+  "detail": {
+    "close": "Close",
+    "front": "Front",
+    "back": "Back",
+    "coverOf": "Cover of {title}",
+    "backCoverOf": "Back cover of {title}",
+    "coverMissing": "{title}, cover not available",
+    "fromShelf": "From {shelf}"
+  },
+  "read": {
+    "inSeason": "{emoji} Read in {season} {year}",
+    "inYear": "📖 Read in {year}"
+  },
+  "seasons": {
+    "spring": "Spring",
+    "summer": "Summer",
+    "autumn": "Autumn",
+    "winter": "Winter"
+  },
+  "categories": {
+    "biography": "Biography",
+    "classics": "Classics",
+    "coming-of-age": "Coming of Age",
+    "contemporary-fiction": "Contemporary Fiction",
+    "crime": "Crime",
+    "dystopian": "Dystopian",
+    "family-drama": "Family Drama",
+    "family-saga": "Family Saga",
+    "fantasy": "Fantasy",
+    "greek-literature": "Greek Literature",
+    "historical-fiction": "Historical Fiction",
+    "literary-fiction": "Literary Fiction",
+    "magical-realism": "Magical Realism",
+    "mystery": "Mystery",
+    "non-fiction": "Non-fiction",
+    "philosophical-fiction": "Philosophical Fiction",
+    "poetry": "Poetry",
+    "psychological": "Psychological",
+    "rom-com": "Rom-Com",
+    "romance": "Romance",
+    "science-fiction": "Science Fiction",
+    "self-help": "Self-help",
+    "short-stories": "Short Stories",
+    "thriller": "Thriller",
+    "young-adult": "Young Adult"
+  }
+}

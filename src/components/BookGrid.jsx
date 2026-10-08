@@ -1,18 +1,20 @@
 import BookCard, { BookCardSkeleton } from './BookCard.jsx';
+import { useT } from '../i18n/index.jsx';
 
-export default function BookGrid({ books, loading, onOpen }) {
+export default function BookGrid({ books, loading, onOpen, eagerCount = 10 }) {
+  const t = useT();
   if (loading) {
     return (
-      <ul className="grid" aria-label="Loading books" aria-busy="true">
+      <ul className="grid" aria-label={t('books.loading')} aria-busy="true">
         {Array.from({ length: 10 }, (_, i) => <BookCardSkeleton key={i} />)}
       </ul>
     );
   }
-  if (!books.length) return <p className="empty">No books yet.</p>;
+  if (!books.length) return <p className="empty">{t('books.empty')}</p>;
   return (
-    <ul className="grid" aria-label="Books">
+    <ul className="grid">
       {books.map((book, i) => (
-        <BookCard key={book.id} book={book} eager={i < 10} onOpen={onOpen} />
+        <BookCard key={book.id} book={book} eager={i < eagerCount} onOpen={onOpen} />
       ))}
     </ul>
   );

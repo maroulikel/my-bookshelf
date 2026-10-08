@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import Cover from './Cover.jsx';
 import { readText } from '../lib/reading.js';
+import { useT } from '../i18n/index.jsx';
+import { categoryLabel } from '../i18n/categories.js';
 
 const CLOSE_MS = 260;
 
 // Detail view: centred modal on desktop, bottom sheet (swipe down to close) on phones.
 // `book` set → opens; onClose is called once the closing animation has finished.
-export default function BookDetail({ book, onClose, returnFocusTo }) {
+// `fromShelf` (optional): the owner's shelf name, for books opened from a friend's shelf.
+export default function BookDetail({ book, fromShelf, onClose, returnFocusTo }) {
+  const t = useT();
   const dialogRef = useRef(null);
   const sheetRef = useRef(null);
   const [shown, setShown] = useState(null); // the book currently rendered (kept during the close animation)
@@ -88,28 +92,29 @@ export default function BookDetail({ book, onClose, returnFocusTo }) {
     >
       <div className="sheet-inner" ref={sheetRef}>
         <div className="grabber" aria-hidden="true" />
-        <button type="button" className="close-btn" aria-label="Close" onClick={close} autoFocus>
+        <button type="button" className="close-btn" aria-label={t('detail.close')} onClick={close} autoFocus>
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 3.5 9 9m0-9-9 9" /></svg>
         </button>
         {b && (
           <div>
             <div className={`d-covers${b.backUrl ? '' : ' single'}`}>
               <figure>
-                <div className="frame"><Cover src={b.coverUrl} alt={`Cover of ${b.title}`} title={b.title} author={b.author} eager /></div>
-                {b.backUrl && <figcaption>Front</figcaption>}
+                <div className="frame"><Cover src={b.coverUrl} alt={t('detail.coverOf', { title: b.title })} title={b.title} author={b.author} eager /></div>
+                {b.backUrl && <figcaption>{t('detail.front')}</figcaption>}
               </figure>
               {b.backUrl && (
                 <figure>
-                  <div className="frame"><Cover src={b.backUrl} alt={`Back cover of ${b.title}`} title={b.title} eager /></div>
-                  <figcaption>Back</figcaption>
+                  <div className="frame"><Cover src={b.backUrl} alt={t('detail.backCoverOf', { title: b.title })} title={b.title} eager /></div>
+                  <figcaption>{t('detail.back')}</figcaption>
                 </figure>
               )}
             </div>
             <h2 id="detail-title" className="d-title" lang={b.language || undefined}>{b.title}</h2>
+            {fromShelf && <p className="d-from">{t('detail.fromShelf', { shelf: fromShelf })}</p>}
             {b.author && <p className="d-sub">{b.author}</p>}
-            <p className="d-sub d-read">{readText(b)}</p>
+            <p className="d-sub d-read">{readText(b, t)}</p>
             <hr />
-            {b.categories.length > 0 && <p className="d-sub">{b.categories.join(' · ')}</p>}
+            {b.categories.length > 0 && <p className="d-sub">{b.categories.map((c) => categoryLabel(t, c)).join(' · ')}</p>}
             {b.summary && (
               <>
                 <hr />
