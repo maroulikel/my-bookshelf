@@ -22,14 +22,12 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  function seasonText(b) {
-    if (b.season_label) {
-      const s = SEASONS[b.season];
-      return `${s ? s.emoji + ' ' : ''}${b.season_label}`;
-    }
-    if (!b.season) return String(b.year);
+  // When I read the book (not when it was published), e.g. "🍂 Read in Autumn 2023".
+  function readText(b) {
     const s = SEASONS[b.season];
-    return `${s.emoji} ${s.label} ${b.year}`;
+    if (b.season_label) return `${s ? s.emoji : '📖'} Read in ${b.season_label}`;
+    if (!s) return `📖 Read in ${b.year}`;
+    return `${s.emoji} Read in ${s.label} ${b.year}`;
   }
 
   function readKey(b) {
@@ -67,22 +65,19 @@
   // ---------- rendering ----------
   function cardHTML(b, i) {
     const hasEn = b.english_edition && b.cover_en;
-    const slides = [`<div class="slide">${coverImg(b, b.cover_gr, `Greek cover of ${b.title_gr}`, i < 10)}</div>`];
-    if (hasEn) slides.push(`<div class="slide">${coverImg(b, b.cover_en, `English cover of ${b.title_en}`, false)}</div>`);
-    const carousel = hasEn
-      ? `<button type="button" class="nav prev" aria-label="Show Greek cover" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
-         <button type="button" class="nav next" aria-label="Show English cover"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
-         <div class="dots" aria-hidden="true"><span class="on"></span><span></span></div>`
-      : (!b.english_edition ? '<span class="pill gr-only">Greek edition only</span>' : '');
+    // English cover sits behind the Greek one; on hover the Greek cover slides away to reveal it.
+    // Eager for the first rows (like the Greek covers) so the reveal never shows an empty space.
+    const en = hasEn ? `<div class="cover en">${coverImg(b, b.cover_en, `English cover of ${b.title_en}`, i < 10)}</div>` : '';
+    const grOnly = !b.english_edition ? '<span class="gr-only">Greek edition only</span>' : '';
     return `<li class="card" data-id="${esc(b.id)}">
-      <div class="media">
-        <div class="track">${slides.join('')}</div>
-        <span class="pill badge">${esc(seasonText(b))}</span>
-        ${carousel}
+      <div class="media${hasEn ? ' stack' : ''}">
+        ${en}
+        <div class="cover gr">${coverImg(b, b.cover_gr, `Greek cover of ${b.title_gr}`, i < 10)}</div>
+        ${grOnly}
       </div>
       <h2 class="t-gr" lang="el"><button type="button" class="open" aria-haspopup="dialog">${esc(b.title_gr)}</button></h2>
       ${b.title_en ? `<p class="t-en" lang="en">${esc(b.title_en)}</p>` : ''}
-      <p class="meta">${esc(b.author)}, ${esc(b.year)}</p>
+      <p class="meta">${esc(b.author)}</p>
       <p class="cats">${b.categories.map(esc).join(' · ')}</p>
     </li>`;
   }
@@ -92,27 +87,30 @@
     const list = [...state.books].sort((a, b) => b._key - a._key || b._idx - a._idx);
     grid.innerHTML = list.map(cardHTML).join('');
     wireImageFallbacks(grid);
-    grid.querySelectorAll('.track').forEach(wireCarousel);
+    grid.querySelectorAll('.gr-only').forEach(adaptLabel);
     $('#empty').hidden = list.length > 0;
   }
 
-  // Keep dots and arrows in sync with the visible slide.
-  function wireCarousel(track) {
-    const media = track.parentElement;
-    const dots = media.querySelectorAll('.dots span');
-    if (!dots.length) return;
-    const prev = media.querySelector('.prev');
-    const next = media.querySelector('.next');
-    let raf = 0;
-    track.addEventListener('scroll', () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const idx = Math.round(track.scrollLeft / track.clientWidth);
-        dots.forEach((d, k) => d.classList.toggle('on', k === idx));
-        prev.hidden = idx === 0;
-        next.hidden = idx === dots.length - 1;
-      });
-    }, { passive: true });
+  // White glass text disappears on very light covers (e.g. «Ημιτελείς"), so measure the
+  // cover behind the "Greek edition only" label and switch to dark text when it's light.
+  function adaptLabel(label) {
+    const img = label.parentElement.querySelector('.cover.gr img');
+    if (!img) return;
+    const check = () => {
+      try {
+        const w = img.naturalWidth, h = img.naturalHeight;
+        const c = document.createElement('canvas');
+        c.width = 24; c.height = 8;
+        // bottom-left area of the cover, where the label sits
+        c.getContext('2d').drawImage(img, 0, h * 0.86, w * 0.6, h * 0.12, 0, 0, 24, 8);
+        const d = c.getContext('2d').getImageData(0, 0, 24, 8).data;
+        let sum = 0;
+        for (let k = 0; k < d.length; k += 4) sum += 0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2];
+        label.classList.toggle('on-light', sum / (d.length / 4) > 170);
+      } catch (e) { /* unreadable image: keep the default white text */ }
+    };
+    if (img.complete && img.naturalWidth) check();
+    else img.addEventListener('load', check, { once: true });
   }
 
   function renderHeader() {
@@ -141,8 +139,8 @@
       <h2 id="detail-title" class="d-title" lang="el">${esc(b.title_gr)}</h2>
       ${b.title_en ? `<p class="d-sub" lang="en">${esc(b.title_en)}</p>` : ''}
       <p class="d-sub">${esc(b.author)}${b.author_gr && b.author_gr !== b.author ? ` · <span lang="el">${esc(b.author_gr)}</span>` : ''}</p>
+      <p class="d-sub d-read">${esc(readText(b))}</p>
       <hr>
-      <p class="d-sub">${esc(seasonText(b))}</p>
       <p class="d-sub">${b.categories.map(esc).join(' · ')}</p>
       ${desc}`;
   }
@@ -212,13 +210,6 @@
     grid.addEventListener('click', (e) => {
       const card = e.target.closest('.card');
       if (!card) return;
-      const nav = e.target.closest('.nav');
-      if (nav) {
-        const track = card.querySelector('.track');
-        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        track.scrollBy({ left: (nav.classList.contains('next') ? 1 : -1) * track.clientWidth, behavior: reduce ? 'auto' : 'smooth' });
-        return;
-      }
       openDetail(card.dataset.id, card.querySelector('.open'));
     });
     $('#close-detail').addEventListener('click', closeDetail);
