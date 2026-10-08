@@ -61,7 +61,8 @@ Or, with Python: `python -m http.server 8000`, then open <http://localhost:8000>
 ## Features
 
 - Responsive grid: 2 columns on phones, 3–4 on tablets, 5–6 on desktop
-- Greek cover with the English cover as a corner thumbnail
+- Greek cover on each card; on desktop, hovering slides it aside to reveal the English cover behind it
+- The detail view shows both covers and when I read the book (e.g. "🍂 Read in Autumn 2023")
 - Detail view: a bottom sheet on mobile (swipe down to close) and a centred modal on desktop. It closes with ✕, Esc, or a click outside
 - Books are listed most recently read first
 - Deep links: `…/#the-island` opens that book directly
