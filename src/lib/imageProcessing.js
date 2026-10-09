@@ -87,8 +87,11 @@ export function detectCorners(cv, canvas) {
   const src = cv.imread(small);
   const gray = new cv.Mat();
   const work = new cv.Mat();
+  const edges = new cv.Mat();
   const kernel = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(5, 5));
   const candidates = [];
+  let edgeMap = null;   // thin edges, widened by 2px: used to check that a shape's sides are real edges
+  let narrowMap = null; // widened by 1px only: used to snap sides exactly onto an edge
   try {
     cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
     cv.GaussianBlur(gray, gray, new cv.Size(5, 5), 0);
@@ -137,8 +140,24 @@ export function detectCorners(cv, canvas) {
       }
       contours.delete(); hierarchy.delete();
     }
+
+    // Straight-line shapes: a book's sides are long straight edges, even against a busy
+    // background (floor, furniture, a hand or leg touching it) where outlines merge.
+    // Best effort: if this part fails, the shapes found above still count.
+    try {
+      cv.Canny(gray, edges, 25, 75);
+      candidates.push(...lineQuads(cv, edges, small.width, small.height));
+      const wide = new cv.Mat();
+      const k5 = cv.getStructuringElement(cv.MORPH_ELLIPSE, new cv.Size(5, 5));
+      cv.dilate(edges, wide, k5);
+      edgeMap = { data: wide.data.slice(), w: wide.cols, h: wide.rows };
+      const k3 = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(3, 3));
+      cv.dilate(edges, wide, k3);
+      narrowMap = { data: wide.data.slice(), w: wide.cols, h: wide.rows };
+      wide.delete(); k5.delete(); k3.delete();
+    } catch { /* keep the other candidates */ }
   } finally {
-    src.delete(); gray.delete(); work.delete(); kernel.delete();
+    src.delete(); gray.delete(); work.delete(); edges.delete(); kernel.delete();
   }
 
   // Prefer big, rectangle-like shapes whose sides look like a book (aspect 1:1 … 1:2.2),
@@ -146,23 +165,216 @@ export function detectCorners(cv, canvas) {
   // aren't hugging the photo's own border (that's usually the table or the frame, not the book).
   const margin = Math.max(small.width, small.height) * 0.012;
   const onBorder = (p) => p.x < margin || p.y < margin || p.x > small.width - margin || p.y > small.height - margin;
-  const scored = candidates
-    .filter((c) => c.fill > 0.85 && cornerAnglesOk(c.quad))
+  const measure = (c) => {
+    const [tl, tr, br, bl] = c.quad;
+    const w = (dist(tl, tr) + dist(bl, br)) / 2, h = (dist(tl, bl) + dist(tr, br)) / 2;
+    const aspect = Math.max(w, h) / Math.max(1, Math.min(w, h));
+    const bookish = aspect >= 1 && aspect <= 2.2 ? 1 : 0.6;
+    const borderCorners = c.quad.filter(onBorder).length;
+    const framed = borderCorners >= 2 ? 0.25 : borderCorners === 1 ? 0.7 : 1;
+    const sides = sideSupport(edgeMap, c.quad);
+    return { ...c, bookish, framed, sides, minSide: Math.min(...sides), meanSide: sides.reduce((a, b) => a + b, 0) / 4 };
+  };
+  const raw = candidates.filter((c) => c.fill > 0.85 && cornerAnglesOk(c.quad)).map(measure);
+  // Shapes are often a few pixels off the real edge (blurred masks, thickened outlines, a faint
+  // stretch of edge): nudge each side of the most promising ones onto the edge it follows.
+  const promising = raw
+    .filter((c) => c.method !== LINE_METHOD || (c.minSide >= 0.4 && c.meanSide >= 0.55))
+    .sort((a, b) => b.area * b.meanSide - a.area * a.meanSide)
+    .slice(0, 60);
+  const reach = Math.max(small.width, small.height) * 0.012;
+  const snapped = !narrowMap ? [] : promising
     .map((c) => {
-      const [tl, tr, br, bl] = c.quad;
-      const w = (dist(tl, tr) + dist(bl, br)) / 2, h = (dist(tl, bl) + dist(tr, br)) / 2;
-      const aspect = Math.max(w, h) / Math.max(1, Math.min(w, h));
-      const bookish = aspect >= 1 && aspect <= 2.2 ? 1 : 0.6;
-      const borderCorners = c.quad.filter(onBorder).length;
-      const framed = borderCorners >= 2 ? 0.25 : borderCorners === 1 ? 0.7 : 1;
-      // The surface-colour method (0) is the most reliable on a plain surface: prefer its shape
-      // when it's a clean rectangle.
-      const preferred = c.method === 0 && c.fill > 0.93 ? 1.5 : 1;
-      return { ...c, score: (c.area / imageArea) * Math.min(1, c.fill) * bookish * framed * preferred };
+      const quad = snapToEdges(narrowMap, c.quad, reach);
+      return quad && cornerAnglesOk(quad) ? measure({ ...c, quad, area: quadArea(quad) }) : null;
+    })
+    .filter(Boolean);
+  const shaped = [...raw, ...snapped];
+
+  // First choice: shapes whose four sides all run along real edges in the photo. A side that
+  // cuts across the floor, a hand or a leg has little edge under it, so it can't win. Among
+  // those, the biggest well-outlined shape is the book (the cover's own pictures and text
+  // make smaller rectangles inside it).
+  // Each side must also separate two different-looking areas (the cover inside, the surface
+  // outside): a line on the floor or table has the same surface on both sides.
+  const pixels = small.getContext('2d').getImageData(0, 0, small.width, small.height);
+  const outlined = shaped
+    .filter((c) => c.minSide >= 0.6 && c.meanSide >= 0.75 && c.area >= imageArea * 0.12)
+    .map((c) => {
+      const contrast = Math.min(...sideContrast(pixels, c.quad));
+      const separated = Math.max(0.15, Math.min(1, contrast / 30));
+      return { ...c, contrast, score: (c.area / imageArea) * c.meanSide ** 2 * separated * c.bookish * c.framed };
     })
     .sort((a, b) => b.score - a.score);
-  if (!scored.length) return null;
-  return scored[0].quad.map((p) => ({ x: p.x / scale, y: p.y / scale }));
+
+  // Fallback (e.g. a pale cover on a pale table, where edges are faint): the shape-only scoring.
+  // The surface-colour method (0) is the most reliable on a plain surface: prefer its shape
+  // when it's a clean rectangle.
+  const fallback = shaped
+    .filter((c) => c.method !== LINE_METHOD)
+    .map((c) => {
+      const preferred = c.method === 0 && c.fill > 0.93 ? 1.5 : 1;
+      return { ...c, score: (c.area / imageArea) * Math.min(1, c.fill) * c.bookish * c.framed * preferred };
+    })
+    .sort((a, b) => b.score - a.score);
+
+  const best = outlined[0] || fallback[0];
+  if (!best) return null;
+  return best.quad.map((p) => ({ x: p.x / scale, y: p.y / scale }));
+}
+
+const LINE_METHOD = 9;
+
+// How much of each side of the quad lies on an edge (0…1 per side, ends skipped: corners are
+// often rounded or worn).
+function sideSupport(map, q) {
+  if (!map) return [0, 0, 0, 0];
+  return [0, 1, 2, 3].map((i) => {
+    const a = q[i], b = q[(i + 1) % 4];
+    const n = Math.max(12, Math.round(dist(a, b) / 4));
+    let hit = 0, total = 0;
+    for (let k = 0; k <= n; k++) {
+      const t = 0.08 + (0.84 * k) / n;
+      const x = Math.round(a.x + (b.x - a.x) * t), y = Math.round(a.y + (b.y - a.y) * t);
+      if (x < 0 || y < 0 || x >= map.w || y >= map.h) { total++; continue; }
+      total++;
+      if (map.data[y * map.w + x]) hit++;
+    }
+    return total ? hit / total : 0;
+  });
+}
+
+// Moves each side of the quad (each end separately, up to `reach` pixels along the side's
+// normal) to where it lies most on edges, then rebuilds the corners from the 4 new sides.
+function snapToEdges(map, q, reach) {
+  const r = Math.max(2, Math.round(reach));
+  const coarse = Math.max(1, Math.round(r / 5));
+  const sides = [0, 1, 2, 3].map((i) => {
+    const a = q[i], b = q[(i + 1) % 4];
+    const len = dist(a, b) || 1;
+    const nx = -(b.y - a.y) / len, ny = (b.x - a.x) / len;
+    const seg = (s0, s1) => [{ x: a.x + nx * s0, y: a.y + ny * s0 }, { x: b.x + nx * s1, y: b.y + ny * s1 }];
+    const support = (s0, s1) => { const [p, t] = seg(s0, s1); return lineSupport(map, p, t); };
+    let best = { s0: 0, s1: 0, v: support(0, 0) };
+    for (let s0 = -r; s0 <= r; s0 += coarse) for (let s1 = -r; s1 <= r; s1 += coarse) {
+      const v = support(s0, s1); if (v > best.v) best = { s0, s1, v };
+    }
+    for (let s0 = best.s0 - coarse; s0 <= best.s0 + coarse; s0++) for (let s1 = best.s1 - coarse; s1 <= best.s1 + coarse; s1++) {
+      const v = support(s0, s1); if (v > best.v) best = { s0, s1, v };
+    }
+    const [p, t] = seg(best.s0, best.s1);
+    return { p, d: { x: t.x - p.x, y: t.y - p.y } };
+  });
+  const meet = (s, u) => {
+    const den = s.d.x * u.d.y - s.d.y * u.d.x;
+    if (Math.abs(den) < 1e-9) return null;
+    const k = ((u.p.x - s.p.x) * u.d.y - (u.p.y - s.p.y) * u.d.x) / den;
+    return { x: s.p.x + s.d.x * k, y: s.p.y + s.d.y * k };
+  };
+  // Corner i is where side i-1 (ending at it) meets side i (starting at it).
+  const corners = [0, 1, 2, 3].map((i) => meet(sides[(i + 3) % 4], sides[i]));
+  if (corners.some((c, i) => !c || dist(c, q[i]) > reach * 3)) return null;
+  return corners.map((c) => ({ x: Math.min(map.w, Math.max(0, c.x)), y: Math.min(map.h, Math.max(0, c.y)) }));
+}
+
+// Fraction of points along a→b (ends skipped) that lie on an edge.
+function lineSupport(map, a, b) {
+  const n = Math.max(12, Math.round(dist(a, b) / 6));
+  let hit = 0;
+  for (let k = 0; k <= n; k++) {
+    const t = 0.08 + (0.84 * k) / n;
+    const x = Math.round(a.x + (b.x - a.x) * t), y = Math.round(a.y + (b.y - a.y) * t);
+    if (x >= 0 && y >= 0 && x < map.w && y < map.h && map.data[y * map.w + x]) hit++;
+  }
+  return hit / (n + 1);
+}
+
+// For each side: the typical colour difference between just inside and just outside it
+// (median over points along the side, RGB distance averaged per channel, 0…255).
+function sideContrast(img, q) {
+  const { data, width: w, height: h } = img;
+  const cx = q.reduce((s, p) => s + p.x, 0) / 4, cy = q.reduce((s, p) => s + p.y, 0) / 4;
+  const off = Math.max(3, Math.min(w, h) * 0.012);
+  const at = (x, y) => {
+    const xi = Math.round(x), yi = Math.round(y);
+    if (xi < 0 || yi < 0 || xi >= w || yi >= h) return null;
+    const i = (yi * w + xi) * 4;
+    return [data[i], data[i + 1], data[i + 2]];
+  };
+  return [0, 1, 2, 3].map((s) => {
+    const a = q[s], b = q[(s + 1) % 4];
+    const len = dist(a, b) || 1;
+    let nx = -(b.y - a.y) / len, ny = (b.x - a.x) / len;
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    if ((cx - mx) * nx + (cy - my) * ny < 0) { nx = -nx; ny = -ny; } // point the normal inwards
+    const diffs = [];
+    for (let k = 0; k <= 20; k++) {
+      const t = 0.15 + (0.7 * k) / 20;
+      const x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t;
+      const pin = at(x + nx * off, y + ny * off), pout = at(x - nx * off, y - ny * off);
+      if (!pin || !pout) continue; // outside the photo: the book reaches the border here
+      diffs.push((Math.abs(pin[0] - pout[0]) + Math.abs(pin[1] - pout[1]) + Math.abs(pin[2] - pout[2])) / 3);
+    }
+    if (diffs.length < 5) return 255;
+    diffs.sort((p, r) => p - r);
+    return diffs[diffs.length >> 1];
+  });
+}
+
+// Candidate quads from straight lines: find long lines, merge the pieces of each one, then
+// try every pair of "top/bottom" lines with every pair of "left/right" lines.
+function lineQuads(cv, edges, w, h) {
+  const lines = new cv.Mat();
+  const minSide = Math.min(w, h);
+  cv.HoughLinesP(edges, lines, 1, Math.PI / 180, 50, minSide * 0.12, minSide * 0.02);
+  const diag = Math.hypot(w, h);
+  const groups = { h: [], v: [] };
+  const segs = [];
+  for (let i = 0; i < lines.rows; i++) {
+    const [x1, y1, x2, y2] = lines.data32S.slice(i * 4, i * 4 + 4);
+    segs.push({ x1, y1, x2, y2, len: Math.hypot(x2 - x1, y2 - y1) });
+  }
+  lines.delete();
+  segs.sort((a, b) => b.len - a.len);
+  for (const s of segs) {
+    let ang = Math.atan2(s.y2 - s.y1, s.x2 - s.x1);
+    if (ang < 0) ang += Math.PI;
+    if (ang >= Math.PI) ang -= Math.PI;
+    const deg = (ang * 180) / Math.PI;
+    const kind = deg < 35 || deg > 145 ? 'h' : deg > 55 && deg < 125 ? 'v' : null;
+    if (!kind) continue;
+    const dx = Math.cos(ang), dy = Math.sin(ang);
+    const rho = -dy * s.x1 + dx * s.y1; // distance along the line's normal
+    const near = groups[kind].find((g) => {
+      let d = Math.abs(g.ang - ang); d = Math.min(d, Math.PI - d);
+      return d < (4 * Math.PI) / 180 && Math.abs(g.rho - rho) < diag * 0.015;
+    });
+    if (near) near.len += s.len;
+    else groups[kind].push({ ang, rho, len: s.len, p: { x: s.x1, y: s.y1 }, d: { x: dx, y: dy } });
+  }
+  // Keep plenty: on a floor or table full of lines, the book's own edges aren't always the longest.
+  const top = (list) => list.sort((a, b) => b.len - a.len).slice(0, 24);
+  const H = top(groups.h), V = top(groups.v);
+  const meet = (a, b) => {
+    const den = a.d.x * b.d.y - a.d.y * b.d.x;
+    if (Math.abs(den) < 1e-6) return null;
+    const t = ((b.p.x - a.p.x) * b.d.y - (b.p.y - a.p.y) * b.d.x) / den;
+    return { x: a.p.x + a.d.x * t, y: a.p.y + a.d.y * t };
+  };
+  const out = [];
+  const slack = minSide * 0.02;
+  const inside = (p) => p && p.x > -slack && p.y > -slack && p.x < w + slack && p.y < h + slack;
+  for (let i = 0; i < H.length; i++) for (let j = i + 1; j < H.length; j++) {
+    for (let k = 0; k < V.length; k++) for (let l = k + 1; l < V.length; l++) {
+      const pts = [meet(H[i], V[k]), meet(H[i], V[l]), meet(H[j], V[k]), meet(H[j], V[l])];
+      if (!pts.every(inside)) continue;
+      const quad = orderCorners(pts.map((p) => ({ x: Math.min(w, Math.max(0, p.x)), y: Math.min(h, Math.max(0, p.y)) })));
+      const area = quadArea(quad);
+      if (area < w * h * 0.12 || !cornerAnglesOk(quad)) continue;
+      out.push({ quad, area, fill: 1, method: LINE_METHOD });
+    }
+  }
+  return out;
 }
 
 // Mask of "everything that isn't the surface": the photo's border (≈4%) is assumed to be mostly
