@@ -4,9 +4,11 @@ import PhotoStep from './PhotoStep.jsx';
 import CropScreen from './CropScreen.jsx';
 import WhenStep from './WhenStep.jsx';
 import DetailsStep, { detailsProblems } from './DetailsStep.jsx';
+import ReviewStep from './ReviewStep.jsx';
 import ConfirmDialog from '../ConfirmDialog.jsx';
 import { resize, coverImages, backImages } from '../../lib/imageProcessing.js';
 import { createBook, updateBook, emptyDetails } from '../../lib/bookMutations.js';
+import { readBook } from '../../lib/readBook.js';
 
 // mode: 'add' (new book), 'edit' (everything pre-filled), 'back' (just add a back cover).
 // onSaved(bookId) after a successful save; onClose() to leave without saving.
@@ -30,6 +32,15 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
   const [saveError, setSaveError] = useState(null);
   const [confirmClose, setConfirmClose] = useState(false);
   const initial = useRef({ when, details });
+  // Reading the details from the photos (new books only). 'auto' shows whatever the reading
+  // gives (approve screen, or the form if something's missing); 'form' once the person edits.
+  const [reading, setReading] = useState(null);     // null | { status: 'pending' | 'ok' | 'failed', complete?, note? }
+  const [detailsView, setDetailsView] = useState(mode === 'add' ? 'auto' : 'form');
+  const readFor = useRef(null);                      // the photos the current reading is for
+  const autoFilled = useRef(null);                   // details as last filled in by the reading
+  const detailsRef = useRef(details);
+  useEffect(() => { detailsRef.current = details; }, [details]);
+  const untouched = () => JSON.stringify(detailsRef.current) === JSON.stringify(autoFilled.current || emptyDetails());
 
   const step = steps[stepIndex];
   const dirty = !!photos.front || !!photos.back
@@ -42,7 +53,35 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = ''; };
   }, []);
-  useEffect(() => { bodyRef.current?.scrollTo(0, 0); }, [stepIndex, cropping]);
+  useEffect(() => { bodyRef.current?.scrollTo(0, 0); }, [stepIndex, cropping, detailsView]);
+
+  // Once the photos are done (past the back cover step), read the details in the background,
+  // so they're usually ready by the time "When did you read it?" is answered.
+  useEffect(() => {
+    if (mode !== 'add' || stepIndex < 2 || !photos.front) return;
+    const key = { front: photos.front, back: photos.back };
+    if (readFor.current && readFor.current.front === key.front && readFor.current.back === key.back) return;
+    readFor.current = key;
+    setReading({ status: 'pending' });
+    if (untouched()) setDetailsView('auto');
+    readBook({ front: photos.front.flat, back: photos.back?.flat }).then((result) => {
+      if (readFor.current !== key) return; // photos changed meanwhile: a newer reading is on its way
+      if (result.status !== 'ok') {
+        setReading({ status: 'failed', note: t(`add.review.failed.${result.reason}`) });
+        setDetailsView('form');
+        return;
+      }
+      // Fill in only if the person hasn't typed anything themselves.
+      const next = { ...emptyDetails(), ...result.details };
+      const fill = untouched();
+      if (fill) { autoFilled.current = next; setDetails(next); }
+      // The view is decided once, here: approve if everything needed was found, else the form.
+      const complete = fill && !detailsProblems(next).length;
+      setReading({ status: 'ok', complete, note: fill && !complete ? t('add.review.partial') : null });
+      if (!complete) setDetailsView('form');
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, stepIndex, photos.front, photos.back]);
 
   const requestClose = () => {
     if (saving) return;
@@ -51,6 +90,11 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
 
   const coverPreview = photos.front?.url || book?.coverUrl || null;
   const backPreview = photos.back?.url || book?.backUrl || null;
+
+  const readingPending = mode === 'add' && step === 'details' && detailsView === 'auto' && reading?.status === 'pending';
+  const showReview = mode === 'add' && step === 'details' && detailsView === 'auto' && !!reading?.complete;
+  // A short note above the form when the reading found nothing or not everything.
+  const formNote = mode === 'add' ? reading?.note || null : null;
 
   const canGoNext = (() => {
     if (step === 'front') return !!coverPreview;
@@ -154,8 +198,16 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
               onChange={setWhen}
               onSkip={() => { setWhen({ season: null, year: null }); setStepIndex((i) => i + 1); }}
             />
+          ) : readingPending ? (
+            <div className="flow-center reading">
+              <div className="spinner" aria-hidden="true" />
+              <p className="flow-note" role="status">{t('add.review.reading')}</p>
+              <button type="button" className="link-btn" onClick={() => setDetailsView('form')}>{t('add.review.typeInstead')}</button>
+            </div>
+          ) : showReview ? (
+            <ReviewStep value={details} coverUrl={coverPreview} onEdit={() => setDetailsView('form')} />
           ) : (
-            <DetailsStep value={details} onChange={setDetails} coverUrl={coverPreview} showErrors={showErrors} />
+            <DetailsStep value={details} onChange={setDetails} coverUrl={coverPreview} showErrors={showErrors} note={formNote} />
           )}
         </div>
 
@@ -175,9 +227,9 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
                 type="button"
                 className="btn-pill btn-primary"
                 onClick={goNext}
-                disabled={!!saving || (!isLast && !canGoNext) || (mode === 'back' && !photos.back)}
+                disabled={!!saving || readingPending || (!isLast && !canGoNext) || (mode === 'back' && !photos.back)}
               >
-                {saving ? t('add.saving') : isLast ? t('add.save') : t('add.next')}
+                {saving ? t('add.saving') : showReview ? t('add.review.approve') : isLast ? t('add.save') : t('add.next')}
               </button>
             </div>
           </footer>

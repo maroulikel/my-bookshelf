@@ -1,0 +1,285 @@
+// read-book: reads a book's details from photos of its front and back cover.
+//
+// POST { front: <base64 JPEG>, back?: <base64 JPEG> }   (with the member's Authorization header)
+// -> 200 { status: 'ok', details, sources } | 200 { status: 'unreadable' }
+// -> 401/403 not signed in / not a member, 429 rate limited, 4xx/5xx other errors: { error }
+//
+// 1. Claude reads title, author, language, publisher, ISBN and the back-cover summary (word for
+//    word, in the book's language) and picks categories from the app's fixed list.
+// 2. If there's a valid ISBN, Google Books and Open Library fill in what's still missing, for that
+//    exact ISBN only (this edition, not other editions or translations).
+//
+// Secrets (Supabase dashboard > Edge Functions > Secrets): ANTHROPIC_API_KEY, optional CLAUDE_MODEL.
+// SUPABASE_URL / SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
+
+import { createClient } from 'npm:@supabase/supabase-js@2.117.3';
+
+const MODEL = Deno.env.get('CLAUDE_MODEL') || 'claude-opus-5-5';
+const MAX_IMAGE_CHARS = 4_000_000; // ~3 MB per photo after base64; the app sends far less
+const LOOKUP_TIMEOUT_MS = 5000;
+
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+
+type Details = {
+  title: string; author: string; language: 'el' | 'en' | 'other';
+  publisher: string; isbn: string; summary: string; categories: string[];
+};
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+  if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+
+  const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
+  const url = Deno.env.get('SUPABASE_URL')!;
+  const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+  if (!apiKey) return json({ error: 'not_configured' }, 503);
+
+  // Who is asking? Only signed-in members may use this.
+  const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!token) return json({ error: 'not_signed_in' }, 401);
+  const asUser = createClient(url, anonKey, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false } });
+  const { data: userData, error: userError } = await asUser.auth.getUser(token);
+  if (userError || !userData?.user) return json({ error: 'not_signed_in' }, 401);
+  const { data: isMember } = await asUser.rpc('is_member');
+  if (isMember !== true) return json({ error: 'not_member' }, 403);
+
+  let body: { front?: unknown; back?: unknown };
+  try { body = await req.json(); } catch { return json({ error: 'bad_request' }, 400); }
+  const front = typeof body.front === 'string' ? body.front : '';
+  const back = typeof body.back === 'string' ? body.back : '';
+  if (!front || front.length > MAX_IMAGE_CHARS || back.length > MAX_IMAGE_CHARS || !isBase64(front) || (back && !isBase64(back))) {
+    return json({ error: 'bad_request' }, 400);
+  }
+
+  const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
+  const { data: allowed, error: limitError } = await admin.rpc('claim_ai_read', { p_user: userData.user.id });
+  if (limitError) { console.error('rate limit check failed', limitError.message); return json({ error: 'server_error' }, 500); }
+  if (allowed !== true) return json({ error: 'rate_limited' }, 429);
+
+  const { data: categoryList } = await admin.rpc('allowed_categories');
+  const categories: string[] = Array.isArray(categoryList) ? categoryList : [];
+
+  let read: (Details & { readable: boolean }) | null;
+  try {
+    read = await readPhotos(apiKey, front, back, categories);
+  } catch (e) {
+    console.error('reading failed', e instanceof Error ? e.message : String(e));
+    return json({ error: 'ai_failed' }, 502);
+  }
+  if (!read || !read.readable) return json({ status: 'unreadable' });
+
+  const details: Details = clean(read, categories);
+  const sources = ['photos'];
+
+  // Fill the gaps from book databases, for this exact ISBN only.
+  if (details.isbn && (!details.title || !details.author || !details.publisher || !details.categories.length)) {
+    const found = await lookupIsbn(details.isbn);
+    if (found.source) {
+      sources.push(...found.source);
+      if (!details.title && found.title) details.title = found.title;
+      if (!details.author && found.author) details.author = found.author;
+      if (!details.publisher && found.publisher) details.publisher = found.publisher;
+      if (!details.categories.length && found.subjects.length) {
+        try {
+          details.categories = (await pickCategories(apiKey, details, found.subjects, categories))
+            .filter((c) => categories.includes(c)).slice(0, 3);
+        } catch { /* categories stay empty: the person picks them */ }
+      }
+    }
+  }
+
+  return json({ status: 'ok', details, sources });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Claude
+
+const READ_PROMPT = `You are given photos of a physical book: the front cover, and usually the back cover.
+Read the details of THIS edition exactly as printed. Never guess or fill in from memory: if something
+is not visible on the photos, leave it empty. Never translate anything.
+
+- title: the title as printed on the front cover, in its own language and script. If there is a
+  subtitle, add it after " – " (e.g. "Μεθυστής – Στα χώματα της Κρήτης"). Use normal capitalisation
+  even if the cover is in capitals, with correct accents (e.g. "ΤΟ ΝΗΣΙ" -> "Το νησί").
+- author: the author's name as printed, in normal capitalisation with correct accents
+  (e.g. "ΓΙΑΝΝΗΣ ΚΑΛΠΟΥΖΟΣ" -> "Γιάννης Καλπούζος"). Several authors: separate with ", ".
+  Not the translator or illustrator.
+- language: the language the book is written in: "el" (Greek), "en" (English) or "other".
+- publisher: the publisher's name if printed (logo or text on either cover), else "".
+- isbn: the ISBN printed on the back cover (usually near the barcode, e.g. "ISBN 978-960-..."),
+  or the 13-digit number under the barcode if it starts with 978 or 979. Digits only (and a final X
+  for ISBN-10). "" if not readable with certainty.
+- summary: the back-cover description of the story, copied WORD FOR WORD in the book's language.
+  Keep the paragraphs (separate them with a blank line). Join words that are hyphenated only because
+  of a line break. Leave out: review quotes and praise with their sources, prizes, sales figures,
+  the author's biography, prices, barcodes, web addresses and publisher details. "" if there is no
+  back cover or no description.
+- categories: 1 to 3 categories from the allowed list that best describe the book, judging by the
+  covers and the description. [] only if there is nothing to go on.
+- readable: false if the photos don't show a book cover at all, otherwise true.`;
+
+function detailsTool(categories: string[]) {
+  return {
+    name: 'book_details',
+    description: 'Report the details read from the book photos.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        readable: { type: 'boolean' },
+        title: { type: 'string' },
+        author: { type: 'string' },
+        language: { type: 'string', enum: ['el', 'en', 'other'] },
+        publisher: { type: 'string' },
+        isbn: { type: 'string' },
+        summary: { type: 'string' },
+        categories: { type: 'array', items: { type: 'string', enum: categories }, maxItems: 3 },
+      },
+      required: ['readable', 'title', 'author', 'language', 'publisher', 'isbn', 'summary', 'categories'],
+    },
+  };
+}
+
+async function readPhotos(apiKey: string, front: string, back: string, categories: string[]) {
+  const image = (data: string) => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } });
+  const content: unknown[] = [{ type: 'text', text: 'Front cover:' }, image(front)];
+  if (back) content.push({ type: 'text', text: 'Back cover:' }, image(back));
+  else content.push({ type: 'text', text: 'There is no back cover photo.' });
+  content.push({ type: 'text', text: 'Report the details with the book_details tool.' });
+
+  const result = await claude(apiKey, {
+    system: READ_PROMPT,
+    tools: [detailsTool(categories)],
+    tool_choice: { type: 'tool', name: 'book_details' },
+    messages: [{ role: 'user', content }],
+    max_tokens: 4000,
+  });
+  return result as (Details & { readable: boolean }) | null;
+}
+
+async function pickCategories(apiKey: string, d: Details, subjects: string[], categories: string[]) {
+  const result = await claude(apiKey, {
+    system: 'Pick 1 to 3 categories from the allowed list that best describe this book. Use only the information given.',
+    tools: [{
+      name: 'categories',
+      description: 'The chosen categories.',
+      input_schema: {
+        type: 'object',
+        properties: { categories: { type: 'array', items: { type: 'string', enum: categories }, maxItems: 3 } },
+        required: ['categories'],
+      },
+    }],
+    tool_choice: { type: 'tool', name: 'categories' },
+    messages: [{
+      role: 'user',
+      content: `Title: ${d.title}\nAuthor: ${d.author}\nSubjects from book databases: ${subjects.slice(0, 30).join('; ')}\nDescription: ${d.summary.slice(0, 1500)}`,
+    }],
+    max_tokens: 300,
+  }) as { categories?: string[] } | null;
+  return Array.isArray(result?.categories) ? result!.categories : [];
+}
+
+// Calls the Messages API (one retry on overload/rate limit) and returns the forced tool's input.
+async function claude(apiKey: string, payload: Record<string, unknown>) {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({ model: MODEL, ...payload }),
+    });
+    if ((res.status === 429 || res.status === 529 || res.status >= 500) && attempt < 1) {
+      await new Promise((r) => setTimeout(r, 1500));
+      continue;
+    }
+    if (!res.ok) throw new Error(`Claude API ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    const data = await res.json();
+    const block = (data.content || []).find((b: { type: string }) => b.type === 'tool_use');
+    return block ? block.input : null;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Cleaning and ISBN lookups
+
+function clean(r: Partial<Details>, categories: string[]): Details {
+  const s = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+  return {
+    title: s(r.title, 300),
+    author: s(r.author, 300),
+    language: r.language === 'el' || r.language === 'en' ? r.language : 'other',
+    publisher: s(r.publisher, 200),
+    isbn: normaliseIsbn(s(r.isbn, 40)),
+    summary: s(r.summary, 6000).replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n'),
+    categories: [...new Set((Array.isArray(r.categories) ? r.categories : []).filter((c) => categories.includes(c)))].slice(0, 3),
+  };
+}
+
+// Returns a valid ISBN-13 (digits only), or '' if the checksum doesn't add up.
+function normaliseIsbn(raw: string) {
+  const v = raw.toUpperCase().replace(/[^0-9X]/g, '');
+  if (/^97[89]\d{10}$/.test(v)) {
+    const sum = [...v.slice(0, 12)].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0);
+    return (10 - (sum % 10)) % 10 === Number(v[12]) ? v : '';
+  }
+  if (/^\d{9}[\dX]$/.test(v)) {
+    const sum = [...v].reduce((a, d, i) => a + (d === 'X' ? 10 : Number(d)) * (10 - i), 0);
+    if (sum % 11 !== 0) return '';
+    const core = '978' + v.slice(0, 9);
+    const s13 = [...core].reduce((a, d, i) => a + Number(d) * (i % 2 ? 3 : 1), 0);
+    return core + ((10 - (s13 % 10)) % 10);
+  }
+  return '';
+}
+
+async function getJson(u: string) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), LOOKUP_TIMEOUT_MS);
+  try {
+    const res = await fetch(u, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function lookupIsbn(isbn: string) {
+  const out = { title: '', author: '', publisher: '', subjects: [] as string[], source: [] as string[] };
+  const [google, openLibrary] = await Promise.all([
+    getJson(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`),
+    getJson(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`),
+  ]);
+
+  // Google Books: only a volume that really carries this ISBN.
+  const vol = (google?.items || []).map((i: { volumeInfo?: Record<string, unknown> }) => i.volumeInfo)
+    .find((v: { industryIdentifiers?: { identifier: string }[] } | undefined) =>
+      (v?.industryIdentifiers || []).some((id) => normaliseIsbn(id.identifier) === isbn));
+  if (vol) {
+    out.source.push('google-books');
+    out.title = [vol.title, vol.subtitle].filter(Boolean).join(' – ');
+    out.author = (vol.authors || []).join(', ');
+    out.publisher = vol.publisher || '';
+    out.subjects.push(...(vol.categories || []));
+  }
+
+  const ol = openLibrary?.[`ISBN:${isbn}`];
+  if (ol) {
+    out.source.push('open-library');
+    out.title ||= [ol.title, ol.subtitle].filter(Boolean).join(' – ');
+    out.author ||= (ol.authors || []).map((a: { name: string }) => a.name).join(', ');
+    out.publisher ||= ol.publishers?.[0]?.name || '';
+    out.subjects.push(...(ol.subjects || []).map((s: { name: string }) => s.name));
+  }
+  return out;
+}
+
+function isBase64(s: string) {
+  return /^[A-Za-z0-9+/]+={0,2}$/.test(s.slice(0, 2000)) && /^[A-Za-z0-9+/]*={0,2}$/.test(s.slice(-2000));
+}

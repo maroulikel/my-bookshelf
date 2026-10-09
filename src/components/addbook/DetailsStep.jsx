@@ -2,8 +2,9 @@ import { useMemo } from 'react';
 import { useI18n } from '../../i18n/index.jsx';
 import { CATEGORY_KEYS, categoryLabel } from '../../i18n/categories.js';
 
-// The book's details. Typed in by hand for now; Phase 4's AI will pre-fill the same `value`.
-export default function DetailsStep({ value, onChange, coverUrl, showErrors }) {
+// The book's details as an editable form: pre-filled from the photos when they could be read,
+// typed in by hand otherwise, and used for editing a book later.
+export default function DetailsStep({ value, onChange, coverUrl, showErrors, note }) {
   const { t, lang } = useI18n();
   // Updates build on the latest state (not this render's copy), so quick taps never overwrite each other.
   const set = (field) => (e) => { const v = e.target.value; onChange((prev) => ({ ...prev, [field]: v })); };
@@ -26,6 +27,7 @@ export default function DetailsStep({ value, onChange, coverUrl, showErrors }) {
       </div>
       <div className="details-form">
         <h2 className="flow-title">{t('add.details.title')}</h2>
+        {note && <p className="flow-note details-note" role="status">{note}</p>}
 
         <label className={`field${err('title') ? ' has-error' : ''}`}>
           <span className="field-label">{t('add.details.bookTitle')} *</span>

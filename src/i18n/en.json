@@ -198,6 +198,21 @@
       "tools": "The photo tools couldn't load. Check your connection and try again.",
       "process": "Something went wrong straightening the photo. Try again or choose another photo.",
       "save": "Couldn't save the book: {message}. Nothing was saved; try again."
+    },
+    "review": {
+      "reading": "Reading the book’s details from the photos…",
+      "typeInstead": "Type them in instead",
+      "note": "This is what we found on the photos. If it’s right, tap “Looks right, save”.",
+      "noSummary": "No summary found on the back cover.",
+      "edit": "Change details",
+      "approve": "Looks right, save",
+      "partial": "We filled in what we found on the photos. Check the details and add what’s missing.",
+      "failed": {
+        "unreadable": "We couldn’t read the details from the photos. Please type them in here.",
+        "rate_limited": "You’ve reached the reading limit for now. Type the details in here, or try again later.",
+        "offline": "You’re offline, so we couldn’t read the details. Please type them in here.",
+        "error": "Something went wrong while reading the details. Please type them in here."
+      }
     }
   }
 }
