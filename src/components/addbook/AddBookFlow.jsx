@@ -157,7 +157,13 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
       ref={dialogRef}
       className="flow-dialog"
       aria-label={title}
-      onCancel={(e) => { e.preventDefault(); if (cropping) setCropping(null); else requestClose(); }}
+      onCancel={(e) => {
+        // Only the dialog's own Esc / back gesture: closing the camera or photo picker also fires
+        // "cancel" (on its file input), and that must not close the flow.
+        if (e.target !== dialogRef.current) return;
+        e.preventDefault();
+        if (cropping) setCropping(null); else requestClose();
+      }}
     >
       <div className="flow">
         <header className="flow-head">
@@ -181,6 +187,7 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
             <CropScreen key={cropping.file.name + cropping.file.lastModified} file={cropping.file} onCancel={() => setCropping(null)} onDone={cropped} />
           ) : step === 'front' ? (
             <PhotoStep
+              kind="front"
               title={t('add.photo.frontTitle')}
               previewUrl={coverPreview}
               previewAlt={t('add.photo.frontTitle')}
@@ -188,6 +195,7 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
             />
           ) : step === 'back' ? (
             <PhotoStep
+              kind="back"
               title={t('add.photo.backTitle')}
               previewUrl={backPreview}
               previewAlt={t('add.photo.backTitle')}

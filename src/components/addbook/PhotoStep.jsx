@@ -1,13 +1,14 @@
 import { useRef, useState } from 'react';
-import { HugeiconsIcon } from '@hugeicons/react';
-import { Book03Icon } from '@hugeicons/core-free-icons';
 import { useT } from '../../i18n/index.jsx';
+import PhotoExamples from './PhotoExamples.jsx';
 
 const isTouchDevice = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
-// One photo step (front or back cover): take / choose / upload / drop a photo.
-// `previewUrl`: the current (cropped or existing) image, if any.
-export default function PhotoStep({ title, previewUrl, previewAlt, onFile, skip }) {
+// One photo step (front or back cover): title, a short tip, a good and a bad example (or the
+// current photo, if there is one), then take / choose / upload. On a computer a photo can also
+// be dropped anywhere on the step.
+// `kind`: 'front' | 'back' (for the examples). `previewUrl`: the current photo, if any.
+export default function PhotoStep({ kind, title, previewUrl, previewAlt, onFile, skip }) {
   const t = useT();
   const camera = useRef(null);
   const library = useRef(null);
@@ -19,6 +20,9 @@ export default function PhotoStep({ title, previewUrl, previewAlt, onFile, skip 
     e.target.value = ''; // so the same file can be picked again
     if (file) onFile(file);
   };
+  // Closing the camera or the photo library without a photo fires "cancel" on the input, which
+  // would otherwise reach the add-a-book dialog and close it. Stay on this step instead.
+  const stayOnCancel = (e) => e.stopPropagation();
   const onDrop = (e) => {
     e.preventDefault();
     setOver(false);
@@ -27,28 +31,25 @@ export default function PhotoStep({ title, previewUrl, previewAlt, onFile, skip 
   };
 
   return (
-    <div className="photo-step">
+    <div
+      className={`photo-step${over ? ' is-over' : ''}`}
+      onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(false); }}
+      onDrop={onDrop}
+    >
       <h2 className="flow-title">{title}</h2>
-      <div
-        className={`dropzone${over ? ' is-over' : ''}${previewUrl ? ' has-photo' : ''}`}
-        onDragOver={(e) => { e.preventDefault(); setOver(true); }}
-        onDragLeave={() => setOver(false)}
-        onDrop={onDrop}
-      >
-        {previewUrl
-          ? <div className="photo-preview"><img src={previewUrl} alt={previewAlt} /></div>
-          : (
-            <div className="dropzone-empty" aria-hidden="true">
-              <HugeiconsIcon icon={Book03Icon} size={40} strokeWidth={1.6} absoluteStrokeWidth />
-              {!touch && <span>{t('add.photo.dropHere')}</span>}
-            </div>
-          )}
-      </div>
+      <p className="flow-subtitle">{t('add.photo.tip')}</p>
+
+      {previewUrl
+        ? <div className="photo-current"><img src={previewUrl} alt={previewAlt} /></div>
+        : <PhotoExamples kind={kind} />}
 
       <div className="photo-buttons">
         {touch ? (
           <>
-            <button type="button" className="btn-pill btn-primary" onClick={() => camera.current.click()}>{t('add.photo.take')}</button>
+            <button type="button" className="btn-pill btn-primary" onClick={() => camera.current.click()}>
+              {previewUrl ? t('add.photo.retake') : t('add.photo.take')}
+            </button>
             <button type="button" className="btn-pill" onClick={() => library.current.click()}>{t('add.photo.library')}</button>
           </>
         ) : (
@@ -57,11 +58,10 @@ export default function PhotoStep({ title, previewUrl, previewAlt, onFile, skip 
           </button>
         )}
         {/* Same input, with and without capture: camera vs. photo library on phones. */}
-        <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={pick} />
-        <input ref={library} type="file" accept="image/*,.heic,.heif" hidden onChange={pick} />
+        <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={pick} onCancel={stayOnCancel} />
+        <input ref={library} type="file" accept="image/*,.heic,.heif" hidden onChange={pick} onCancel={stayOnCancel} />
       </div>
-
-      <p className="flow-tip">{t('add.photo.tip')}</p>
+      {!touch && <p className="flow-note photo-drop-note">{t('add.photo.dropHere')}</p>}
 
       {skip && (
         <div className="skip">
