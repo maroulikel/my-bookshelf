@@ -20,9 +20,10 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
   const [photos, setPhotos] = useState({ front: null, back: null }); // { flat, url } for new photos
   const [cropping, setCropping] = useState(null);                     // { which, file }
   const [backSkipped, setBackSkipped] = useState(false);
+  // When you read it is optional: nothing pre-selected for a new book.
   const [when, setWhen] = useState(() => (book
-    ? { season: book.read_season ?? null, year: book.read_year ?? new Date().getFullYear() }
-    : { season: currentSeason(), year: new Date().getFullYear() }));
+    ? { season: book.read_season ?? null, year: book.read_year ?? null }
+    : { season: null, year: null }));
   const [details, setDetails] = useState(() => (book ? detailsFrom(book) : emptyDetails()));
   const [showErrors, setShowErrors] = useState(false);
   const [saving, setSaving] = useState(null);      // null | { progress }
@@ -148,7 +149,11 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
               skip={mode === 'add' && !photos.back ? { onSkip: () => { setBackSkipped(true); setStepIndex((i) => i + 1); } } : null}
             />
           ) : step === 'when' ? (
-            <WhenStep value={when} onChange={setWhen} />
+            <WhenStep
+              value={when}
+              onChange={setWhen}
+              onSkip={() => { setWhen({ season: null, year: null }); setStepIndex((i) => i + 1); }}
+            />
           ) : (
             <DetailsStep value={details} onChange={setDetails} coverUrl={coverPreview} showErrors={showErrors} />
           )}
@@ -190,14 +195,6 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
       />
     </dialog>
   );
-}
-
-function currentSeason() {
-  const m = new Date().getMonth(); // 0 = Jan
-  if (m <= 1 || m === 11) return 'winter';
-  if (m <= 4) return 'spring';
-  if (m <= 7) return 'summer';
-  return 'autumn';
 }
 
 function detailsFrom(book) {

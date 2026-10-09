@@ -56,7 +56,8 @@
   },
   "read": {
     "inSeason": "{emoji} Read in {season} {year}",
-    "inYear": "📖 Read in {year}"
+    "inYear": "📖 Read in {year}",
+    "inSeasonOnly": "{emoji} Read in {season}"
   },
   "seasons": {
     "spring": "Spring",
@@ -165,7 +166,11 @@
         "summer": "Summer",
         "autumn": "Autumn",
         "winter": "Winter"
-      }
+      },
+      "optional": "Optional: skip it if you don't remember.",
+      "yearUnknown": "Don't remember",
+      "notSet": "When you read it won't be shown.",
+      "skip": "Skip this step"
     },
     "details": {
       "title": "Details",

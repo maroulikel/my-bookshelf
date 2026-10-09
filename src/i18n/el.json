@@ -56,7 +56,8 @@
   },
   "read": {
     "inSeason": "{emoji} Το διάβασα {season} του {year}",
-    "inYear": "📖 Το διάβασα το {year}"
+    "inYear": "📖 Το διάβασα το {year}",
+    "inSeasonOnly": "{emoji} Το διάβασα {season}"
   },
   "seasons": {
     "spring": "την Άνοιξη",
@@ -165,7 +166,11 @@
         "summer": "Καλοκαίρι",
         "autumn": "Φθινόπωρο",
         "winter": "Χειμώνας"
-      }
+      },
+      "optional": "Προαιρετικό: παράλειψέ το αν δεν θυμάσαι.",
+      "yearUnknown": "Δεν θυμάμαι",
+      "notSet": "Δεν θα εμφανίζεται πότε το διάβασες.",
+      "skip": "Παράλειψη βήματος"
     },
     "details": {
       "title": "Στοιχεία",

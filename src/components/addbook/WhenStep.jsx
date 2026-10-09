@@ -4,16 +4,19 @@ import { SEASON_EMOJI, readText } from '../../lib/reading.js';
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 const FIRST_YEAR = 2000;
 
-// When did you read it? Four season chips (+ "I don't remember"), a year, and a live preview.
-export default function WhenStep({ value, onChange }) {
+// When did you read it? Entirely optional: season chips (or "I don't remember"), an optional
+// year, a live preview, and "Skip this step".
+export default function WhenStep({ value, onChange, onSkip }) {
   const t = useT();
   const thisYear = new Date().getFullYear();
   const years = [];
   for (let y = Math.max(thisYear, value.year || thisYear); y >= FIRST_YEAR; y--) years.push(y);
+  const preview = readText({ read_season: value.season, read_year: value.year }, t);
 
   return (
     <div className="when-step">
       <h2 className="flow-title">{t('add.when.title')}</h2>
+      <p className="flow-note when-optional">{t('add.when.optional')}</p>
       <div className="chips" role="radiogroup" aria-label={t('add.when.season')}>
         {SEASONS.map((s) => (
           <button
@@ -36,15 +39,20 @@ export default function WhenStep({ value, onChange }) {
       <label className="field">
         <span className="field-label">{t('add.when.year')}</span>
         <span className="select-pill">
-          <select value={value.year} onChange={(e) => onChange({ ...value, year: Number(e.target.value) })}>
+          <select value={value.year ?? ''} onChange={(e) => onChange({ ...value, year: e.target.value ? Number(e.target.value) : null })}>
+            <option value="">{t('add.when.yearUnknown')}</option>
             {years.map((y) => <option key={y} value={y}>{y}</option>)}
           </select>
         </span>
       </label>
 
-      <p className="when-preview" aria-live="polite">
-        {readText({ read_season: value.season, read_year: value.year }, t)}
-      </p>
+      <p className="when-preview" aria-live="polite">{preview || t('add.when.notSet')}</p>
+
+      {onSkip && (
+        <div className="skip">
+          <button type="button" className="link-btn" onClick={onSkip}>{t('add.when.skip')}</button>
+        </div>
+      )}
     </div>
   );
 }
