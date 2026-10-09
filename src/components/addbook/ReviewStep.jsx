@@ -1,5 +1,6 @@
 import { useI18n } from '../../i18n/index.jsx';
 import { categoryLabel } from '../../i18n/categories.js';
+import Button from '../Button.jsx';
 
 // Step 4 when the details were read from the photos: everything found, read-only, to approve in
 // one tap (the Save button) or to change (opens the same details as an editable form).
@@ -28,7 +29,7 @@ export default function ReviewStep({ value, coverUrl, onEdit }) {
           ? <p className="review-summary" lang={lang}>{value.summary}</p>
           : <p className="flow-note">{t('add.review.noSummary')}</p>}
 
-        <button type="button" className="btn-pill review-edit" onClick={onEdit}>{t('add.review.edit')}</button>
+        <Button className="review-edit" onClick={onEdit}>{t('add.review.edit')}</Button>
       </div>
     </div>
   );

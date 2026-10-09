@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
-import { HugeiconsIcon } from '@hugeicons/react';
 import { CropIcon, Delete02Icon } from '@hugeicons/core-free-icons';
 import { useT } from '../../i18n/index.jsx';
+import Button from '../Button.jsx';
 import PhotoExamples from './PhotoExamples.jsx';
 
 const isTouchDevice = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -63,10 +63,7 @@ export default function PhotoStep({ kind, title, previewUrl, previewAlt, onFile,
 
       <div className={`photo-buttons${onRemove ? ' is-manage' : ''}`}>
         {actions.map((a) => (
-          <button key={a.key} type="button" className={`btn-pill${a.primary ? ' btn-primary' : ''}`} onClick={a.onClick}>
-            {a.icon && <HugeiconsIcon className="btn-icon" icon={a.icon} size={16} strokeWidth={1.6} absoluteStrokeWidth aria-hidden="true" />}
-            {a.label}
-          </button>
+          <Button key={a.key} variant={a.primary ? 'primary' : 'pill'} icon={a.icon} onClick={a.onClick}>{a.label}</Button>
         ))}
         {/* Same input, with and without capture: camera vs. photo library on phones. */}
         <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={pick} onCancel={stayOnCancel} />
@@ -76,7 +73,7 @@ export default function PhotoStep({ kind, title, previewUrl, previewAlt, onFile,
 
       {skip && (
         <div className="skip">
-          <button type="button" className="link-btn" onClick={skip.onSkip}>{t('add.photo.skip')}</button>
+          <Button variant="link" onClick={skip.onSkip}>{t('add.photo.skip')}</Button>
           <p className="flow-note">{t('add.photo.skipNote')}</p>
         </div>
       )}

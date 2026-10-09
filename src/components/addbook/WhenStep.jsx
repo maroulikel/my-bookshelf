@@ -1,5 +1,6 @@
 import { useT } from '../../i18n/index.jsx';
 import { SEASON_EMOJI, readText } from '../../lib/reading.js';
+import Button from '../Button.jsx';
 
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 const FIRST_YEAR = 2000;
@@ -50,7 +51,7 @@ export default function WhenStep({ value, onChange, onSkip }) {
 
       {onSkip && (
         <div className="skip">
-          <button type="button" className="link-btn" onClick={onSkip}>{t('add.when.skip')}</button>
+          <Button variant="link" onClick={onSkip}>{t('add.when.skip')}</Button>
         </div>
       )}
     </div>

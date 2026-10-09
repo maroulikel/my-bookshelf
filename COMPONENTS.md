@@ -4,7 +4,7 @@
      adding components. The Reuse Gate (design-intent rule) reads this
      to reuse existing components instead of re-deriving them. -->
 
-Scanned: `src/components` · 21 components
+Scanned: `src/components` · 22 components
 
 **Before building any UI: search this list by the *problem* you're solving.**
 Reuse or extend what exists; only build new when nothing here covers it.
@@ -13,6 +13,7 @@ Reuse or extend what exists; only build new when nothing here covers it.
 
 | Component | File | States seen | Variants | What it renders | Missing |
 |---|---|---|---|---|---|
+| `Button` | src/components/Button.jsx | — | pill | — | hover, focus-visible, disabled |
 | `AvatarMenu` | src/components/AvatarMenu.jsx | — | — | with the person's name and "Sign out". | — |
 | `BookCard` | src/components/BookCard.jsx | — | — | — | — |
 | `BookCardSkeleton` | src/components/BookCard.jsx | — | — | — | — |
