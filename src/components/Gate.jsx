@@ -1,6 +1,5 @@
 // Full-page screens shown before the bookshelf: signed out, and signed in without an invite.
 import { useT } from '../i18n/index.jsx';
-import LangSwitch from './LangSwitch.jsx';
 
 const GoogleLogo = () => (
   <svg viewBox="0 0 48 48" aria-hidden="true" width="18" height="18">
@@ -14,7 +13,6 @@ const GoogleLogo = () => (
 function GateLayout({ children }) {
   return (
     <>
-      <div className="gate-top wrap"><LangSwitch /></div>
       <section className="gate wrap">{children}</section>
     </>
   );

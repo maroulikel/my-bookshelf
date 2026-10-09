@@ -1,4 +1,4 @@
-# My Bookshelf — plan
+# Το ραφάκι — plan
 
 ## Vision
 
@@ -19,10 +19,10 @@ An invite-only app where each person has their own bookshelf (e.g. "Maria's book
 - **One edition per book:** only the one the person owns and uploads. No second-language editions, no English titles or covers for Greek books (or vice versa). No "Greek edition only" label.
 - **Back cover:** its photo is used to read the summary (Phase 4). It can be shown in the book's detail view, but never on the card.
 - **Summary:** the back-cover text, in the language of the book.
-- **UI language:** Greek / English switch in the header (Phase 2). Book data (titles, summaries) always stays in its own language.
+- **App name:** "Το ραφάκι".
+- **UI language:** Greek only. (Phase 2 had a Greek / English switch; it was removed later.) Book data (titles, summaries) always stays in its own language.
 - **Categories:** a fixed list of keys (e.g. `historical-fiction`), stored on books as keys and translated in the app (`src/i18n/el.json` / `en.json` under "categories"). The allowed list is enforced in the database by `public.allowed_categories()` and mirrored in `src/i18n/categories.js`; keep them in sync. Phase 4's AI may only choose from this list. Includes `family-drama` in addition to the original examples.
 - **Shelf titles in both languages:** profiles have `shelf_title_el` and `shelf_title_en` (Greek needs the genitive, e.g. "Η βιβλιοθήκη της Μαρίας", which can't be generated). New members fill in both in Phase 5, pre-filled with a sensible guess.
-- **Language source:** signed in, the profile's `ui_language` (saved when switching, so it follows the person across devices); signed out, the browser language (Greek if it starts with "el", otherwise English), remembered in localStorage.
 - **Routing:** React Router. `/` = my bookshelf, `/friends` = friends' bookshelves, with filters in the URL (`?friend=<id>&category=<key>`). A book opens via `#<book-id>`. Hosting (Vercel) needs a rewrite of all paths to `index.html`.
 
 ## Phases
@@ -32,4 +32,4 @@ An invite-only app where each person has their own bookshelf (e.g. "Maria's book
 - [x] **Phase 3:** "Add a new book": step 1 front cover photo, step 2 back cover photo. Each step offers "Take photo" (camera) or "Choose from library" (on phones both, via one file input with `accept="image/*"`). Automatic straighten and crop of the cover (detect the 4 corners, perspective-correct, trim the background), with an option to drag the corners by hand. Then ask "When did you read it?" (season + year). Images are resized to about 1200px tall and saved to Storage.
 - [x] **Phase 4:** Edge Function sends both photos to the Gemini API, which reads title, author, language, publisher, ISBN (from the barcode number) and the back-cover summary word for word in the book's language. It then looks up missing details such as categories via the ISBN (Open Library / Google Books), for this edition only. Step 4 then shows everything that was found as a read-only summary to **approve** in one tap; only if the person doesn't approve does it open the same details as a pre-filled, editable form. The editable form opens straight away only when nothing could be read (e.g. the photos are unreadable or the reading fails). Until Phase 4, Step 4 is the manual form. The summary appears on the book page. Rate-limit per user and handle errors gracefully.
 - [ ] **Phase 5:** Invites. Maria (admin) can create invite links from a small "Invite a friend" screen. A link can be used once and expires after 14 days. A new member picks their display name and shelf title (Greek and English, pre-filled with a sensible guess) on first sign-in. Admin can see and revoke invites.
-- [ ] **Phase 6:** Installable on phones (PWA). Web app manifest (name "Bookshelf", short name, white theme colour, standalone display), app icons in all needed sizes including an Apple touch icon, a small service worker for caching the app shell (never cache private book data or images across users), safe-area padding for notched phones, and a one-time, dismissible "Add to your home screen" hint with the right steps for iPhone (Share, then Add to Home Screen) and Android (Install app). Check that the camera works when opened from the home screen icon on both iPhone and Android.
+- [ ] **Phase 6:** Installable on phones (PWA). Web app manifest (name "Το ραφάκι", short name, white theme colour, standalone display), app icons in all needed sizes including an Apple touch icon, a small service worker for caching the app shell (never cache private book data or images across users), safe-area padding for notched phones, and a one-time, dismissible "Add to your home screen" hint with the right steps for iPhone (Share, then Add to Home Screen) and Android (Install app). Check that the camera works when opened from the home screen icon on both iPhone and Android.

@@ -8,7 +8,7 @@ import MyShelfPage from './pages/MyShelfPage.jsx';
 import FriendsPage from './pages/FriendsPage.jsx';
 import { useI18n } from './i18n/index.jsx';
 import { supabase, configError } from './lib/supabase.js';
-import { isMember, loadMemberProfiles, loadShelf, loadFriendsBooks, loadBook, saveLanguage, clearSignedUrlCache } from './lib/books.js';
+import { isMember, loadMemberProfiles, loadShelf, loadFriendsBooks, loadBook, clearSignedUrlCache } from './lib/books.js';
 import { deleteBook } from './lib/bookMutations.js';
 import AddBookFlow from './components/addbook/AddBookFlow.jsx';
 import Toast from './components/Toast.jsx';
@@ -22,7 +22,7 @@ function signInErrorFromUrl() {
 }
 
 export default function App() {
-  const { t, lang, setLang } = useI18n();
+  const { t, lang } = useI18n();
   const { pathname } = useLocation();
 
   // 'starting' → 'signedOut' | 'checking' → 'notMember' | 'member'
@@ -33,7 +33,6 @@ export default function App() {
   const [friendsBooks, setFriendsBooks] = useState(null);
   const [error, setError] = useState(configError ? 'config' : signInErrorFromUrl());
   const [busy, setBusy] = useState(false);
-  const languageAppliedFor = useRef(null);
 
   // Follow the sign-in state.
   useEffect(() => {
@@ -83,26 +82,7 @@ export default function App() {
 
   const me = useMemo(() => profiles?.find((p) => p.id === userId) || null, [profiles, userId]);
 
-  // Signed in: the language comes from the profile (once per sign-in; after that, the switch rules).
-  useEffect(() => {
-    if (me?.ui_language && languageAppliedFor.current !== me.id) {
-      languageAppliedFor.current = me.id;
-      if (me.ui_language !== lang) setLang(me.ui_language);
-    }
-  }, [me, lang, setLang]);
-
-  const changeLanguage = async (next) => {
-    setProfiles((ps) => ps?.map((p) => (p.id === userId ? { ...p, ui_language: next } : p)));
-    // The switch is instant; saving to the profile (so it follows you to other devices)
-    // happens in the background, with one retry.
-    try {
-      await saveLanguage(userId, next);
-    } catch {
-      try { await saveLanguage(userId, next); } catch (e) { console.warn('Could not save the language to the profile:', e); }
-    }
-  };
-
-  // Page title follows the screen and the language.
+  // Page title follows the screen.
   useEffect(() => {
     let title = t('app.name');
     if (status === 'member' && me) {
@@ -124,7 +104,6 @@ export default function App() {
   };
   const signOut = async () => {
     clearSignedUrlCache();
-    languageAppliedFor.current = null;
     setProfiles(null);
     setMyBooks(null);
     setFriendsBooks(null);
@@ -212,7 +191,7 @@ export default function App() {
 
   return (
     <>
-      <TopBar user={user} onLanguageChange={changeLanguage} onSignOut={signOut} />
+      <TopBar user={user} onSignOut={signOut} />
       <Routes>
         <Route path="/" element={<MyShelfPage me={me} books={myBooks} error={error} onOpen={openBook} onAdd={() => setFlow({ mode: 'add' })} highlightId={highlightId} />} />
         <Route path="/friends" element={<FriendsPage me={me} profiles={profiles} books={friendsBooks} error={error} onOpen={openBook} />} />

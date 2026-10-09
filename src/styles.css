@@ -57,16 +57,6 @@ button { font: inherit; color: inherit; }
 }
 .appbar-actions { display: flex; align-items: center; gap: 16px; }
 
-.lang-switch { display: flex; align-items: center; font-size: 13px; }
-.lang-switch button {
-  background: none; border: 0; padding: 6px 4px; cursor: pointer;
-  font-size: 13px; font-weight: 500; letter-spacing: .04em; color: var(--muted);
-  transition: color .15s var(--ease);
-}
-.lang-switch button:hover { color: var(--ink); }
-.lang-switch button.is-active { color: #222222; }
-.lang-sep { color: var(--line); padding: 0 2px; }
-
 .avatar-menu { position: relative; }
 .avatar {
   width: 36px; height: 36px; padding: 0; border-radius: 50%; overflow: hidden; cursor: pointer;
@@ -186,9 +176,8 @@ h1 { margin: 0; font-size: 36px; }
 .btn-pill:hover { border-color: #b0b0b0; box-shadow: var(--shadow-soft); }
 
 /* ---------- Sign-in / invite-only screens ---------- */
-.gate-top { display: flex; justify-content: flex-end; padding-top: 16px; }
 .gate {
-  min-height: calc(100vh - 64px); min-height: calc(100dvh - 64px); /* minus the language switch row */
+  min-height: 100vh; min-height: 100dvh;
   display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
   padding-top: 48px; padding-bottom: 96px;
   max-width: calc(560px + 2 * var(--gutter));

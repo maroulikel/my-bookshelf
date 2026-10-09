@@ -1,22 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo } from 'react';
 import el from './el.json';
 import en from './en.json';
 
 // All UI text goes through here. Book data (titles, authors, summaries) is never translated.
 
+// The app is in Greek only. en.json stays as a fallback for any text missing in Greek.
 const DICTS = { el, en };
-export const LANGS = ['el', 'en'];
-const STORAGE_KEY = 'bookshelf:lang';
-
-// Signed out: the browser language (Greek if it starts with "el", otherwise English),
-// or whatever was last chosen on this device.
-export function initialLanguage() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (LANGS.includes(saved)) return saved;
-  } catch { /* storage blocked */ }
-  return (navigator.language || '').toLowerCase().startsWith('el') ? 'el' : 'en';
-}
+const LANG = 'el';
 
 function lookup(dict, key) {
   return key.split('.').reduce((node, part) => (node == null ? node : node[part]), dict);
@@ -29,13 +19,8 @@ function interpolate(text, vars) {
 const I18nContext = createContext(null);
 
 export function I18nProvider({ children }) {
-  const [lang, setLangState] = useState(initialLanguage);
-
-  // Keep <html lang> in step, and remember the choice on this device.
-  useEffect(() => {
-    document.documentElement.lang = lang;
-    try { localStorage.setItem(STORAGE_KEY, lang); } catch { /* ignore */ }
-  }, [lang]);
+  const lang = LANG;
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
   const t = useCallback((key, vars) => {
     const dict = DICTS[lang];
@@ -50,7 +35,7 @@ export function I18nProvider({ children }) {
     return interpolate(text, vars);
   }, [lang]);
 
-  const value = useMemo(() => ({ lang, setLang: setLangState, t }), [lang, t]);
+  const value = useMemo(() => ({ lang, t }), [lang, t]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 

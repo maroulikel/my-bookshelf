@@ -1,4 +1,4 @@
-# My Bookshelf · Η βιβλιοθήκη μου
+# Το ραφάκι
 
 A small, invite-only app where friends each have their own bookshelf. Built with React + Vite; books, accounts and cover images live in Supabase. See [docs/PLAN.md](docs/PLAN.md) for the full plan and phases.
 
@@ -63,9 +63,9 @@ Books and Open Library.
 npx supabase functions deploy read-book --project-ref upshodktpnmamczjmbhs --use-api
 ```
 
-## Languages
+## Language
 
-The interface is in Greek and English (ΕΛ | EN in the header). All UI text lives in `src/i18n/el.json` and `src/i18n/en.json`; components get it through `useT()`. Book data (titles, authors, summaries) is never translated. Categories are stored as fixed keys (e.g. `historical-fiction`) and translated through the same files; the allowed list is in `src/i18n/categories.js` and enforced by the database.
+The interface is in Greek only. All UI text lives in `src/i18n/el.json` (`src/i18n/en.json` is kept only as a fallback for any missing text); components get it through `useT()`. Book data (titles, authors, summaries) is never translated. Categories are stored as fixed keys (e.g. `historical-fiction`) and translated through the same files; the allowed list is in `src/i18n/categories.js` and enforced by the database.
 
 ## How access works
 
