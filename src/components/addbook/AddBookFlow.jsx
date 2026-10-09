@@ -191,6 +191,12 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
               onCancel={() => setCropping(null)}
               onDone={cropped}
               onStatus={setCropStatus}
+              onRemove={() => {
+                // Delete this photo (and any earlier one for this step): back to the examples.
+                const which = cropping.which;
+                setPhotos((p) => ({ ...p, [which]: null }));
+                setCropping(null);
+              }}
             />
           ) : step === 'front' ? (
             <PhotoStep

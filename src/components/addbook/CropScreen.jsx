@@ -19,7 +19,8 @@ function looksCutOff(corners, w, h) {
 // onDone(flatCanvas) gets the full-resolution, flattened, lightly enhanced result.
 // The flow's bottom bar holds Continue: it calls ref.current.confirm(), and onStatus(status)
 // tells it when the screen is ready or busy.
-export default function CropScreen({ ref, file, onCancel, onDone, onStatus }) {
+// onRemove (optional): delete this photo and go back to the photo step.
+export default function CropScreen({ ref, file, onCancel, onDone, onStatus, onRemove }) {
   const t = useT();
   const [status, setStatus] = useState('loading'); // loading | ready | error | working
   useEffect(() => { onStatus?.(status); }, [status, onStatus]);
@@ -214,13 +215,18 @@ export default function CropScreen({ ref, file, onCancel, onDone, onStatus }) {
           </svg>
         </div>
       </div>
-      {/* Rotate and Reset side by side; Continue is in the flow's bottom bar, like Next. */}
-      <div className="crop-secondary">
+      {/* Rotate and Reset side by side, then Delete; Continue is in the flow's bottom bar, like Next. */}
+      <div className={`crop-secondary${onRemove ? ' has-remove' : ''}`}>
         <button type="button" className="btn-pill" onClick={rotate} disabled={working}>
           <svg className="btn-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3" /></svg>
           {t('add.crop.rotate')}
         </button>
         <button type="button" className="btn-pill" onClick={reset} disabled={working}>{t('add.crop.reset')}</button>
+        {onRemove && (
+          <button type="button" className="btn-pill crop-remove" onClick={onRemove} disabled={working} aria-label={t('add.photo.remove')}>
+            <svg className="btn-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 8.5h6.6l.7-8.5M6.8 7v4M9.2 7v4" /></svg>
+          </button>
+        )}
       </div>
     </div>
   );

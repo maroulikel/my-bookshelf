@@ -33,7 +33,7 @@ Reuse or extend what exists; only build new when nothing here covers it.
 | Component | File | States seen | Variants | What it renders |
 |---|---|---|---|---|
 | `AddBookFlow` | src/components/addbook/AddBookFlow.jsx | disabled, loading, error | — | onSaved(bookId) after a successful save; onClose() to leave without saving. |
-| `CropScreen` | src/components/addbook/CropScreen.jsx | active, disabled, loading, error | — | tells it when the screen is ready or busy. |
+| `CropScreen` | src/components/addbook/CropScreen.jsx | active, disabled, loading, error | — | onRemove (optional): delete this photo and go back to the photo step. |
 | `DetailsStep` | src/components/addbook/DetailsStep.jsx | error | — | typed in by hand otherwise, and used for editing a book later. |
 | `PhotoExamples` | src/components/addbook/PhotoExamples.jsx | — | — | `kind`: 'front' (a cover with title and picture) | 'back' (a cover with text and a barcode). |
 | `PhotoStep` | src/components/addbook/PhotoStep.jsx | — | — | `onRemove` (only for a photo taken in this flow): deletes it, to take or choose another. |
