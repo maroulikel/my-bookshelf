@@ -46,6 +46,23 @@ The app is hosted on Vercel, connected to the GitHub repo:
 - Vercel only has the two public `VITE_SUPABASE_...` values. Secret keys never go in Vercel.
 - `vercel.json` sends every path to `index.html`, so links like `/friends` work.
 
+## Reading book details from photos
+
+When someone adds a book, the photos go to the `read-book` Supabase Edge Function
+(`supabase/functions/read-book/`). It uses Google's Gemini API on its free tier to read the title,
+author, language, publisher, ISBN and back-cover summary, and fills any gaps by ISBN from Google
+Books and Open Library.
+
+- The Gemini key is stored only as a Supabase secret, `GEMINI_API_KEY` (Dashboard → Edge
+  Functions → Secrets). It's never in the website, `.env` or Git.
+- Each person can do 10 readings per 10 minutes and 40 per day (`public.ai_reads`).
+- If the free tier is busy, the function tries the next model in its list.
+- To upload a new version of the function (after `npx supabase login` once):
+
+```bash
+npx supabase functions deploy read-book --project-ref upshodktpnmamczjmbhs --use-api
+```
+
 ## Languages
 
 The interface is in Greek and English (ΕΛ | EN in the header). All UI text lives in `src/i18n/el.json` and `src/i18n/en.json`; components get it through `useT()`. Book data (titles, authors, summaries) is never translated. Categories are stored as fixed keys (e.g. `historical-fiction`) and translated through the same files; the allowed list is in `src/i18n/categories.js` and enforced by the database.

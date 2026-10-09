@@ -15,7 +15,11 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2.117.3';
 
-const MODEL = Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash';
+// Tried in order: the free tier is often busy, so a busy or slow model hands over to the next.
+// GEMINI_MODEL (optional secret) goes first if set.
+const MODELS = [...new Set([Deno.env.get('GEMINI_MODEL'), 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.5-flash', 'gemini-flash-lite-latest'].filter(Boolean))] as string[];
+const CALL_TIMEOUT_MS = 20_000;  // one model's turn
+const TOTAL_BUDGET_MS = 45_000;  // all turns together
 const MAX_IMAGE_CHARS = 4_000_000; // ~3 MB per photo after base64; the app sends far less
 const LOOKUP_TIMEOUT_MS = 5000;
 
@@ -71,8 +75,10 @@ Deno.serve(async (req) => {
   try {
     read = await readPhotos(apiKey, front, back, categories);
   } catch (e) {
-    console.error('reading failed', e instanceof Error ? e.message : String(e));
-    return json({ error: 'ai_failed' }, 502);
+    const message = e instanceof Error ? e.message : String(e);
+    console.error('reading failed', message);
+    // The AI service's own error message (never includes the key), to help find problems.
+    return json({ error: 'ai_failed', detail: message.slice(0, 300) }, 502);
   }
   if (!read || !read.readable) return json({ status: 'unreadable' });
 
@@ -113,7 +119,8 @@ is not visible on the photos, leave it empty. Never translate anything.
   (e.g. "ΓΙΑΝΝΗΣ ΚΑΛΠΟΥΖΟΣ" -> "Γιάννης Καλπούζος"). Several authors: separate with ", ".
   Not the translator or illustrator.
 - language: the language the book is written in: "el" (Greek), "en" (English) or "other".
-- publisher: the publisher's name if printed (logo or text on either cover), else "".
+- publisher: the publisher's name if printed (logo or text on either cover), in normal
+  capitalisation with correct accents (e.g. "ΨΥΧΟΓΙΟΣ" -> "Ψυχογιός"), else "".
 - isbn: the ISBN printed on the back cover (usually near the barcode, e.g. "ISBN 978-960-..."),
   or the 13-digit number under the barcode if it starts with 978 or 979. Digits only (and a final X
   for ISBN-10). "" if not readable with certainty.
@@ -165,29 +172,44 @@ Description: ${d.summary.slice(0, 1500)}` }],
   return Array.isArray(result?.categories) ? result!.categories : [];
 }
 
-// Calls the Gemini API for a JSON answer in the given shape (one retry on overload/rate limit).
+// Calls the Gemini API for a JSON answer in the given shape, going down MODELS when a model is
+// busy (429/503), unavailable (404) or too slow. Other errors (e.g. a bad key) stop right away.
 async function gemini(apiKey: string, system: string, parts: unknown[], schema: unknown) {
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
-  for (let attempt = 0; ; attempt++) {
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'x-goog-api-key': apiKey, 'content-type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents: [{ role: 'user', parts }],
-        generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: schema },
-      }),
-    });
-    if ((res.status === 429 || res.status >= 500) && attempt < 1) {
-      await new Promise((r) => setTimeout(r, 1500));
-      continue;
+  const deadline = Date.now() + TOTAL_BUDGET_MS;
+  const problems: string[] = [];
+  for (const model of MODELS) {
+    const left = deadline - Date.now();
+    if (left < 3000) break;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), Math.min(CALL_TIMEOUT_MS, left));
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST',
+        signal: ctrl.signal,
+        headers: { 'x-goog-api-key': apiKey, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents: [{ role: 'user', parts }],
+          generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: schema },
+        }),
+      });
+      if (res.status === 429 || res.status === 404 || res.status >= 500) {
+        problems.push(`${model}: ${res.status}`);
+        continue;
+      }
+      if (!res.ok) throw new Error(`Gemini API ${res.status} (${model}): ${(await res.text()).slice(0, 300)}`);
+      const data = await res.json();
+      const text = (data.candidates?.[0]?.content?.parts || []).map((p: { text?: string }) => p.text || '').join('');
+      if (!text) return null;
+      try { return JSON.parse(text); } catch { return null; }
+    } catch (e) {
+      if (ctrl.signal.aborted) { problems.push(`${model}: too slow`); continue; }
+      throw e;
+    } finally {
+      clearTimeout(timer);
     }
-    if (!res.ok) throw new Error(`Gemini API ${res.status}: ${(await res.text()).slice(0, 300)}`);
-    const data = await res.json();
-    const text = (data.candidates?.[0]?.content?.parts || []).map((p: { text?: string }) => p.text || '').join('');
-    if (!text) return null;
-    try { return JSON.parse(text); } catch { return null; }
   }
+  throw new Error(`All models busy: ${problems.join(', ') || 'out of time'}`);
 }
 
 // ---------------------------------------------------------------------------------------------
