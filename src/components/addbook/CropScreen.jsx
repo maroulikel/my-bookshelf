@@ -8,6 +8,12 @@ import {
 const DISPLAY_MAX = 1100; // the photo shown on screen (and used for the live preview)
 const HIT_PX = 22;        // tap area radius in screen pixels: a 44x44 target
 const DOT_PX = 11;        // visible handle radius in screen pixels
+const EDGE = 0.015;       // a found corner this close to the photo's edge means the book is cut off
+
+// True when a found corner sits on the photo's edge: part of the book is probably outside the shot.
+function looksCutOff(corners, w, h) {
+  return corners.some((p) => p.x < w * EDGE || p.y < h * EDGE || p.x > w * (1 - EDGE) || p.y > h * (1 - EDGE));
+}
 
 // Straighten & crop: shows the photo with 4 draggable corners and a live flattened preview.
 // onDone(flatCanvas) gets the full-resolution, flattened, lightly enhanced result.
@@ -16,6 +22,7 @@ export default function CropScreen({ file, onCancel, onDone }) {
   const [status, setStatus] = useState('loading'); // loading | ready | error | working
   const [error, setError] = useState(null);
   const [detected, setDetected] = useState(true);
+  const [cutOff, setCutOff] = useState(false);
   const [state, setState] = useState(null);         // { source, display, scale, corners, initial }
   const cvRef = useRef(null);
   const previewRef = useRef(null);
@@ -42,6 +49,7 @@ export default function CropScreen({ file, onCancel, onDone }) {
         cvRef.current = cv;
         const found = detectCorners(cv, source);
         setDetected(!!found);
+        setCutOff(!!found && looksCutOff(found, source.width, source.height));
         setup(source, found || defaultCorners(source));
         setStatus('ready');
       } catch (e) {
@@ -165,8 +173,15 @@ export default function CropScreen({ file, onCancel, onDone }) {
   }
 
   return (
-    <div className="crop">
-      <p className="flow-note">{detected ? t('add.crop.hintDetected') : t('add.crop.hintManual')}</p>
+    <div className={`crop${cutOff ? ' has-notice' : ''}`}>
+      {cutOff ? (
+        <div className="crop-retake" role="alert">
+          <p>{t('add.crop.cutOff')}</p>
+          <button type="button" className="btn-pill btn-primary" onClick={onCancel}>{t('add.crop.retake')}</button>
+        </div>
+      ) : (
+        <p className="flow-note">{detected ? t('add.crop.hintDetected') : t('add.crop.hintManual')}</p>
+      )}
       <div className="crop-stage">
         {/* Box sized to the photo's exact shape (never letterboxed), so the draggable corners
             line up with the picture: as wide as fits, but never taller than --crop-max-h. */}
