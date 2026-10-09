@@ -1,11 +1,14 @@
 // read-book: reads a book's details from photos of its front and back cover.
 //
-// POST { front: <base64 JPEG>, back?: <base64 JPEG> }   (with the member's Authorization header)
+// POST { front: <base64 JPEG>, back?: <base64 JPEG>, lines?: [{ t: text, p: paragraph }] }
+//      (with the member's Authorization header). `lines` is the back-cover text, read on the phone.
 // -> 200 { status: 'ok', details, sources } | 200 { status: 'unreadable' }
 // -> 401/403 not signed in / not a member, 429 rate limited, 4xx/5xx other errors: { error }
 //
-// 1. Gemini (Google's AI, free tier) reads title, author, language, publisher, ISBN and the back-cover summary (word for
-//    word, in the book's language) and picks categories from the app's fixed list.
+// 1. Gemini (Google's AI, free tier) reads title, author, language, publisher and ISBN, picks
+//    categories from the app's fixed list, and says which of the phone's text lines are the
+//    back-cover summary. It never copies the summary itself: Google refuses to repeat published
+//    text word for word, so the summary is put together here from the phone's own lines.
 // 2. If there's a valid ISBN, Google Books and Open Library fill in what's still missing, for that
 //    exact ISBN only (this edition, not other editions or translations).
 //
@@ -33,6 +36,7 @@ const cors = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
+type Line = { t: string; p: number };
 type Details = {
   title: string; author: string; language: 'el' | 'en' | 'other';
   publisher: string; isbn: string; summary: string; categories: string[];
@@ -57,13 +61,17 @@ Deno.serve(async (req) => {
   const { data: isMember } = await asUser.rpc('is_member');
   if (isMember !== true) return json({ error: 'not_member' }, 403);
 
-  let body: { front?: unknown; back?: unknown };
+  let body: { front?: unknown; back?: unknown; lines?: unknown };
   try { body = await req.json(); } catch { return json({ error: 'bad_request' }, 400); }
   const front = typeof body.front === 'string' ? body.front : '';
   const back = typeof body.back === 'string' ? body.back : '';
   if (!front || front.length > MAX_IMAGE_CHARS || back.length > MAX_IMAGE_CHARS || !isBase64(front) || (back && !isBase64(back))) {
     return json({ error: 'bad_request' }, 400);
   }
+  const lines: Line[] = (Array.isArray(body.lines) ? body.lines : [])
+    .filter((l): l is Line => !!l && typeof l.t === 'string' && Number.isInteger(l.p))
+    .slice(0, 200)
+    .map((l) => ({ t: l.t.slice(0, 300), p: l.p }));
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
   const { data: readId, error: limitError } = await admin.rpc('claim_ai_read', { p_user: userData.user.id });
@@ -79,7 +87,7 @@ Deno.serve(async (req) => {
   let read: (Details & { readable: boolean }) | null;
   const notes: string[] = [];
   try {
-    read = await readPhotos(apiKey, front, back, categories, notes);
+    read = await readPhotos(apiKey, front, back, lines, categories, notes);
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     console.error('reading failed', message);
@@ -139,11 +147,15 @@ is not visible on the photos, leave it empty. Never translate anything.
 - isbn: the ISBN printed on the back cover (usually near the barcode, e.g. "ISBN 978-960-..."),
   or the 13-digit number under the barcode if it starts with 978 or 979. Digits only (and a final X
   for ISBN-10). "" if not readable with certainty.
-- summary: the back-cover description of the story, copied WORD FOR WORD in the book's language.
-  Keep the paragraphs (separate them with a blank line). Join words that are hyphenated only because
-  of a line break. Leave out: review quotes and praise with their sources, prizes, sales figures,
-  the author's biography, prices, barcodes, web addresses and publisher details. "" if there is no
-  back cover or no description.
+- summaryLines: the numbers of the back-cover text lines (from the numbered list you are given,
+  which was read from the back cover) that make up the description of the story, in order. Leave
+  out lines with review quotes and praise with their sources, prizes, sales figures, the author's
+  biography, prices, barcodes, ISBN, web addresses and publisher details. Give only the numbers,
+  never copy the text. [] if there is no list or no description.
+- fixes: corrections for mistakes of the automatic reading in those summary lines, checked against
+  the back-cover photo: the line number, the wrong text exactly as it appears in that line (one or
+  two words, or a punctuation mark with the word before it), and what the photo really shows. Keep
+  each one short. Include a fix only when you can see the right text on the photo. [] if none.
 - categories: 1 to 3 categories from the allowed list that best describe the book, judging by the
   covers and the description. [] only if there is nothing to go on.
 - readable: false if the photos don't show a book cover at all, otherwise true.
@@ -159,29 +171,80 @@ function detailsSchema(categories: string[]) {
       language: { type: 'STRING', enum: ['el', 'en', 'other'] },
       publisher: { type: 'STRING' },
       isbn: { type: 'STRING' },
-      summary: { type: 'STRING' },
+      summaryLines: { type: 'ARRAY', items: { type: 'INTEGER' } },
+      fixes: {
+        type: 'ARRAY',
+        maxItems: 80,
+        items: {
+          type: 'OBJECT',
+          properties: { line: { type: 'INTEGER' }, from: { type: 'STRING' }, to: { type: 'STRING' } },
+          required: ['line', 'from', 'to'],
+        },
+      },
       categories: { type: 'ARRAY', items: { type: 'STRING', enum: categories }, maxItems: 3 },
     },
-    required: ['readable', 'title', 'author', 'language', 'publisher', 'isbn', 'summary', 'categories'],
+    required: ['readable', 'title', 'author', 'language', 'publisher', 'isbn', 'summaryLines', 'fixes', 'categories'],
   };
 }
 
-async function readPhotos(apiKey: string, front: string, back: string, categories: string[], notes: string[]) {
+async function readPhotos(apiKey: string, front: string, back: string, lines: Line[], categories: string[], notes: string[]) {
   const image = (data: string) => ({ inline_data: { mime_type: 'image/jpeg', data } });
   const parts: unknown[] = [{ text: 'Front cover:' }, image(front)];
   if (back) parts.push({ text: 'Back cover:' }, image(back));
   else parts.push({ text: 'There is no back cover photo.' });
-  try {
-    return await gemini(apiKey, READ_PROMPT, parts, detailsSchema(categories), notes) as (Details & { readable: boolean }) | null;
-  } catch (e) {
-    // Google may refuse to copy published text word for word ("recitation"). Then read
-    // everything else and leave the summary for the person.
-    if (!(e instanceof BlockedError)) throw e;
-    notes.push(`blocked: ${e.message}; retried without summary`);
-    const withoutSummary = `${READ_PROMPT}\n\nIMPORTANT: do not copy the back-cover text this time: set summary to "".`;
-    const r = await gemini(apiKey, withoutSummary, parts, detailsSchema(categories), notes) as (Details & { readable: boolean }) | null;
-    return r ? { ...r, summary: '' } : r;
+  parts.push({
+    text: lines.length
+      ? `Back-cover text lines (read automatically, may contain small mistakes):\n${lines.map((l, i) => `${i}: ${l.t}`).join('\n')}`
+      : 'There is no list of back-cover text lines: set summaryLines to [].',
+  });
+  notes.push(`${lines.length} text lines`);
+  const r = await gemini(apiKey, READ_PROMPT, parts, detailsSchema(categories), notes) as
+    (Omit<Details, 'summary'> & { readable: boolean; summaryLines?: number[]; fixes?: Fix[] }) | null;
+  if (!r) return null;
+  const applied = applyFixes(lines, r.fixes);
+  notes.push(`${applied} word fixes`);
+  return { ...r, summary: summaryFrom(lines, r.summaryLines) };
+}
+
+type Fix = { line: number; from: string; to: string };
+
+// Applies the AI's small corrections to the phone's text lines (each a few characters, at most
+// 40, and only where the wrong text really is in that line). Returns how many were applied.
+function applyFixes(lines: Line[], fixes: unknown) {
+  let applied = 0;
+  for (const f of Array.isArray(fixes) ? fixes.slice(0, 80) : []) {
+    const { line, from, to } = (f || {}) as Partial<Fix>;
+    if (!Number.isInteger(line) || line! < 0 || line! >= lines.length) continue;
+    if (typeof from !== 'string' || typeof to !== 'string' || !from || from.length > 40 || to.length > 40) continue;
+    if (!lines[line!].t.includes(from)) continue;
+    lines[line!] = { ...lines[line!], t: lines[line!].t.replace(from, to) };
+    applied++;
   }
+  return applied;
+}
+
+// Puts the summary together from the chosen lines: lines of one paragraph are joined (a word split
+// with a hyphen at the end of a line is rejoined), paragraphs are separated by a blank line.
+function summaryFrom(lines: Line[], picked: unknown) {
+  const idx = [...new Set((Array.isArray(picked) ? picked : []).filter((i) => Number.isInteger(i) && i >= 0 && i < lines.length))]
+    .sort((a, b) => a - b);
+  const paragraphs: string[] = [];
+  let current = '', prev = -2;
+  for (const i of idx) {
+    const { t, p } = lines[i];
+    const newParagraph = !current || i !== prev + 1 || p !== lines[prev].p;
+    if (newParagraph) {
+      if (current) paragraphs.push(current);
+      current = t;
+    } else if (/[-‐‑]$/.test(current) && /^\p{Ll}/u.test(t)) {
+      current = current.replace(/[-‐‑]$/, '') + t; // "ανα-" + "ρωτιέται" -> "αναρωτιέται"
+    } else {
+      current += ' ' + t;
+    }
+    prev = i;
+  }
+  if (current) paragraphs.push(current);
+  return paragraphs.join('\n\n');
 }
 
 // Google answered but held back the text (e.g. finish reason RECITATION or SAFETY).

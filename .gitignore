@@ -30,3 +30,6 @@ dist/
 
 # Vercel CLI link (local only)
 .vercel/
+
+# Text-recognition files, copied from node_modules by scripts/copy-tesseract.mjs
+public/tesseract/

@@ -48,10 +48,18 @@ The app is hosted on Vercel, connected to the GitHub repo:
 
 ## Reading book details from photos
 
-When someone adds a book, the photos go to the `read-book` Supabase Edge Function
-(`supabase/functions/read-book/`). It uses Google's Gemini API on its free tier to read the title,
-author, language, publisher, ISBN and back-cover summary, and fills any gaps by ISBN from Google
-Books and Open Library.
+When someone adds a book:
+
+1. The phone reads the back-cover text itself with tesseract.js (Greek, or English when the text is
+   mostly Latin letters). Its files are copied from `node_modules` into `public/tesseract/` by
+   `scripts/copy-tesseract.mjs` before every `npm run dev` / `npm run build` (git-ignored).
+2. The photos and those text lines go to the `read-book` Supabase Edge Function
+   (`supabase/functions/read-book/`). It uses Google's Gemini API on its free tier to read the
+   title, author, language, publisher and ISBN, pick categories, and say **which lines** are the
+   summary, plus small word corrections. Gemini never copies the summary itself: Google refuses to
+   repeat published text word for word.
+3. The function builds the summary from those lines, and fills any gaps by ISBN from Google
+   Books and Open Library.
 
 - The Gemini key is stored only as a Supabase secret, `GEMINI_API_KEY` (Dashboard → Edge
   Functions → Secrets). It's never in the website, `.env` or Git.
