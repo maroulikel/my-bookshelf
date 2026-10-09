@@ -1,14 +1,7 @@
 {
   "app": {
-    "name": "Bookshelf",
+    "name": "Το ραφάκι",
     "description": "An invite-only bookshelf for friends."
-  },
-  "lang": {
-    "switchLabel": "Language",
-    "el": "ΕΛ",
-    "en": "EN",
-    "elName": "Ελληνικά",
-    "enName": "English"
   },
   "auth": {
     "tagline": "Every book we've read, shared with friends.",

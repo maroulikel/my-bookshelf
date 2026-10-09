@@ -63,13 +63,6 @@ export async function isMember() {
   return data === true;
 }
 
-export async function saveLanguage(userId, lang) {
-  // .select() so a silently-ignored update (0 rows) counts as a failure too.
-  const { data, error } = await supabase.from('profiles').update({ ui_language: lang }).eq('id', userId).select('id');
-  if (error) throw error;
-  if (!data?.length) throw new Error('Profile not updated');
-}
-
 // Profiles of all members (RLS: only members can read them).
 export async function loadMemberProfiles() {
   const [{ data: members, error: e1 }, { data: profiles, error: e2 }] = await Promise.all([
