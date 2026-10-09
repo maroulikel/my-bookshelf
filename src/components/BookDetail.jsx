@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowLeft01Icon } from '@hugeicons/core-free-icons';
 import Cover from './Cover.jsx';
 import { readText } from '../lib/reading.js';
 import { useT } from '../i18n/index.jsx';
@@ -113,7 +115,7 @@ export default function BookDetail({ book, fromShelf, actions, onClose, returnFo
       <div className="sheet-inner" ref={sheetRef}>
         <header className="page-bar">
           <button type="button" className="back-btn" onClick={close} autoFocus>
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
+            <HugeiconsIcon icon={ArrowLeft01Icon} size={20} strokeWidth={1.8} absoluteStrokeWidth aria-hidden="true" />
             {t('detail.backToShelf')}
           </button>
         </header>

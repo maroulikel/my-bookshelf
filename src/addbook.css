@@ -20,7 +20,6 @@
   background: var(--ink); color: #fff; box-shadow: 0 6px 16px rgba(0, 0, 0, .25);
   place-items: center; transition: transform .2s var(--lift-ease);
 }
-.fab svg { width: 24px; height: 24px; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; fill: none; }
 .fab:active { transform: scale(.94); }
 @media (max-width: 743px) {
   .fab { display: grid; }
@@ -155,7 +154,7 @@ dialog.flow-dialog::backdrop { background: rgba(0, 0, 0, .4); }
 .crop-secondary { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .crop-actions .btn-pill { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 14px; }
 .crop-continue { width: 100%; min-height: 48px; }
-.btn-icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.btn-icon { flex: none; } /* a Hugeicons icon inside a pill; size and stroke come from the component */
 
 /* ---------- Chips (seasons, categories) ---------- */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }

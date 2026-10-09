@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Rotate01Icon } from '@hugeicons/core-free-icons';
 import { useT } from '../../i18n/index.jsx';
 import { loadOpenCV } from '../../lib/opencv.js';
 import {
@@ -212,7 +214,7 @@ export default function CropScreen({ file, onCancel, onDone }) {
       <div className="crop-actions">
         <div className="crop-secondary">
           <button type="button" className="btn-pill" onClick={rotate} disabled={working}>
-            <svg className="btn-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3" /></svg>
+            <HugeiconsIcon className="btn-icon" icon={Rotate01Icon} size={16} strokeWidth={1.6} absoluteStrokeWidth aria-hidden="true" />
             {t('add.crop.rotate')}
           </button>
           <button type="button" className="btn-pill" onClick={reset} disabled={working}>{t('add.crop.reset')}</button>
