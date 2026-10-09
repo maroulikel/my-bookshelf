@@ -23,7 +23,6 @@ Reuse or extend what exists; only build new when nothing here covers it.
 | `InviteOnly` | src/components/Gate.jsx | disabled, error | — | — |
 | `LoadError` | src/components/Gate.jsx | disabled, error | — | `message` null: still loading (shown blank for a moment). |
 | `SignIn` | src/components/Gate.jsx | disabled, error | — | — |
-| `LangSwitch` | src/components/LangSwitch.jsx | — | — | ΕΛ | EN text toggle. |
 | `Tabs` | src/components/Tabs.jsx | — | — | Two main tabs, each with its own URL. |
 | `TABS` | src/components/Tabs.jsx | — | — | — |
 | `Toast` | src/components/Toast.jsx | — | — | A short, gentle message at the bottom of the screen ("Book added"). |
@@ -36,6 +35,7 @@ Reuse or extend what exists; only build new when nothing here covers it.
 | `AddBookFlow` | src/components/addbook/AddBookFlow.jsx | disabled, loading, error | — | onSaved(bookId) after a successful save; onClose() to leave without saving. |
 | `CropScreen` | src/components/addbook/CropScreen.jsx | active, disabled, loading, error | — | onDone(flatCanvas) gets the full-resolution, flattened, lightly enhanced result. |
 | `DetailsStep` | src/components/addbook/DetailsStep.jsx | error | — | typed in by hand otherwise, and used for editing a book later. |
-| `PhotoStep` | src/components/addbook/PhotoStep.jsx | — | — | `previewUrl`: the current (cropped or existing) image, if any. |
+| `PhotoExamples` | src/components/addbook/PhotoExamples.jsx | — | — | `kind`: 'front' (a cover with title and picture) | 'back' (a cover with text and a barcode). |
+| `PhotoStep` | src/components/addbook/PhotoStep.jsx | — | — | `kind`: 'front' | 'back' (for the examples). |
 | `ReviewStep` | src/components/addbook/ReviewStep.jsx | — | — | one tap (the Save button) or to change (opens the same details as an editable form). |
 | `WhenStep` | src/components/addbook/WhenStep.jsx | — | — | year, a live preview, and "Skip this step". |
