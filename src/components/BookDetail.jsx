@@ -5,10 +5,12 @@ import { useT } from '../i18n/index.jsx';
 import { categoryLabel } from '../i18n/categories.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
 
-const CLOSE_MS = 260;
+const CLOSE_MS = 300;
 
-// Detail view: centred modal on desktop, bottom sheet (swipe down to close) on phones.
-// `book` set → opens; onClose is called once the closing animation has finished.
+// Detail view: a full page, shown instantly on phones and sliding in from the right on desktop. Back closes it:
+// the ← button, Esc, the browser/phone back gesture (App handles the history entry), or a swipe
+// to the right. `book` set → opens; `book` cleared while open (e.g. browser back) → slides out.
+// onClose is called once the closing animation has finished.
 // `fromShelf` (optional): the owner's shelf name, for books opened from a friend's shelf.
 // `actions` (only for your own books): { onEdit, onAddBack, onDelete }.
 export default function BookDetail({ book, fromShelf, actions, onClose, returnFocusTo }) {
@@ -35,43 +37,57 @@ export default function BookDetail({ book, fromShelf, actions, onClose, returnFo
     return () => cancelAnimationFrame(raf);
   }, [book]);
 
+  // Cleared from outside (browser back): slide out too.
+  useEffect(() => {
+    if (!book && dialogRef.current.open) close();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [book]);
+
   const close = () => {
     const dialog = dialogRef.current;
     if (!dialog.open || closing.current) return;
     closing.current = true;
     dialog.classList.remove('open');
     sheetRef.current.style.transform = '';
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // No animation on phones (the page just appears/disappears) or when motion is reduced.
+    const instant = matchMedia('(prefers-reduced-motion: reduce), (max-width: 743px)').matches;
     setTimeout(() => {
       dialog.close();
       document.body.style.overflow = '';
       closing.current = false;
       returnFocusTo?.current?.focus({ preventScroll: true });
       onClose();
-    }, reduce ? 0 : CLOSE_MS);
+    }, instant ? 0 : CLOSE_MS);
   };
 
-  // Swipe down to close (touch / pen on narrow screens)
+  // Swipe right to go back (touch / pen). Vertical swipes still scroll the page.
   useEffect(() => {
     const sheet = sheetRef.current;
-    let startY = 0, dy = 0, dragging = false;
+    let startX = 0, startY = 0, dx = 0, mode = null; // mode: null | 'undecided' | 'swipe' | 'scroll'
     const down = (e) => {
-      if (e.pointerType === 'mouse' || innerWidth >= 768) return;
-      if (sheet.scrollTop > 0 || e.target.closest('.close-btn')) return;
-      startY = e.clientY; dy = 0; dragging = true;
+      if (e.pointerType === 'mouse' || e.target.closest('button, a, input, textarea, select')) return;
+      startX = e.clientX; startY = e.clientY; dx = 0; mode = 'undecided';
     };
     const move = (e) => {
-      if (!dragging) return;
-      dy = e.clientY - startY;
-      if (dy > 0) { sheet.classList.add('dragging'); sheet.style.transform = `translateY(${dy}px)`; }
+      if (!mode || mode === 'scroll') return;
+      const mx = e.clientX - startX, my = e.clientY - startY;
+      if (mode === 'undecided') {
+        if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+        mode = mx > 0 && Math.abs(mx) > Math.abs(my) * 1.3 ? 'swipe' : 'scroll';
+        if (mode === 'scroll') return;
+      }
+      dx = Math.max(0, mx);
+      sheet.classList.add('dragging');
+      sheet.style.transform = `translateX(${dx}px)`;
     };
     const end = () => {
-      if (!dragging) return;
-      dragging = false;
-      sheet.classList.remove('dragging');
-      if (dy > 90) close(); else sheet.style.transform = '';
+      if (mode === 'swipe') {
+        sheet.classList.remove('dragging');
+        if (dx > Math.min(120, innerWidth * 0.25)) close(); else sheet.style.transform = '';
+      }
+      mode = null;
     };
-    const touchMove = (e) => { if (dragging && dy > 0) e.preventDefault(); };
+    const touchMove = (e) => { if (mode === 'swipe') e.preventDefault(); };
     sheet.addEventListener('pointerdown', down);
     sheet.addEventListener('pointermove', move);
     sheet.addEventListener('pointerup', end);
@@ -92,16 +108,17 @@ export default function BookDetail({ book, fromShelf, actions, onClose, returnFo
       ref={dialogRef}
       className="sheet"
       aria-labelledby="detail-title"
-      onCancel={(e) => { e.preventDefault(); close(); }}           // Esc
-      onClick={(e) => { if (e.target === dialogRef.current) close(); }} // backdrop
+      onCancel={(e) => { e.preventDefault(); close(); }} // Esc
     >
       <div className="sheet-inner" ref={sheetRef}>
-        <div className="grabber" aria-hidden="true" />
-        <button type="button" className="close-btn" aria-label={t('detail.close')} onClick={close} autoFocus>
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 3.5 9 9m0-9-9 9" /></svg>
-        </button>
+        <header className="page-bar">
+          <button type="button" className="back-btn" onClick={close} autoFocus>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
+            {t('detail.backToShelf')}
+          </button>
+        </header>
         {b && (
-          <div>
+          <div className="page-body">
             <div className={`d-covers${b.backUrl ? '' : ' single'}`}>
               <figure>
                 <div className="frame"><Cover src={b.coverUrl} alt={t('detail.coverOf', { title: b.title })} title={b.title} author={b.author} eager /></div>

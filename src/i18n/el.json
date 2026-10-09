@@ -52,7 +52,8 @@
     "coverOf": "Εξώφυλλο του βιβλίου {title}",
     "backCoverOf": "Οπισθόφυλλο του βιβλίου {title}",
     "coverMissing": "{title}, δεν υπάρχει εξώφυλλο",
-    "fromShelf": "Από {shelf}"
+    "fromShelf": "Από {shelf}",
+    "backToShelf": "Πίσω"
   },
   "read": {
     "inSeason": "{emoji} Το διάβασα {season} του {year}",

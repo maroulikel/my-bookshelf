@@ -139,13 +139,19 @@ export default function App() {
     addEventListener('hashchange', onHash);
     return () => removeEventListener('hashchange', onHash);
   }, []);
+  // Opening a book adds a history entry, so the phone's back gesture / button (and the browser's
+  // Back) return to the shelf instead of leaving the site.
   const openBook = (id, trigger) => {
     lastTrigger.current = trigger || null;
-    history.replaceState(history.state, '', `${location.pathname}${location.search}#${id}`);
+    history.pushState({ ...history.state, book: id }, '', `${location.pathname}${location.search}#${id}`);
     setOpenId(id);
   };
   const closeBook = () => {
-    history.replaceState(history.state, '', location.pathname + location.search);
+    if (location.hash) {
+      // Opened from the shelf: step back to it. Opened from a shared link: just drop the #id.
+      if (history.state?.book) history.back();
+      else history.replaceState(history.state, '', location.pathname + location.search);
+    }
     setOpenId(null);
   };
   const openBookData = useMemo(

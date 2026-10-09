@@ -52,7 +52,8 @@
     "coverOf": "Cover of {title}",
     "backCoverOf": "Back cover of {title}",
     "coverMissing": "{title}, cover not available",
-    "fromShelf": "From {shelf}"
+    "fromShelf": "From {shelf}",
+    "backToShelf": "Back"
   },
   "read": {
     "inSeason": "{emoji} Read in {season} {year}",
