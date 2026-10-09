@@ -18,8 +18,10 @@ import { createClient } from 'npm:@supabase/supabase-js@2.117.3';
 // Tried in order: the free tier is often busy, so a busy or slow model hands over to the next.
 // GEMINI_MODEL (optional secret) goes first if set.
 const MODELS = [...new Set([Deno.env.get('GEMINI_MODEL'), 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.5-flash', 'gemini-flash-lite-latest'].filter(Boolean))] as string[];
-const CALL_TIMEOUT_MS = 20_000;  // one model's turn
-const TOTAL_BUDGET_MS = 45_000;  // all turns together
+// Real phone photos with a long back-cover text can take Gemini 20–40 s to read.
+const FIRST_CALL_TIMEOUT_MS = 60_000; // the first (best) model's turn
+const CALL_TIMEOUT_MS = 35_000;       // each backup model's turn
+const TOTAL_BUDGET_MS = 110_000;      // all turns together (Supabase allows 150 s)
 const MAX_IMAGE_CHARS = 4_000_000; // ~3 MB per photo after base64; the app sends far less
 const LOOKUP_TIMEOUT_MS = 5000;
 
@@ -197,14 +199,20 @@ Description: ${d.summary.slice(0, 1500)}` }],
 // Calls the Gemini API for a JSON answer in the given shape, going down MODELS when a model is
 // busy (429/503), unavailable (404) or too slow. Other errors (e.g. a bad key) stop right away.
 async function gemini(apiKey: string, system: string, parts: unknown[], schema: unknown, notes: string[] = []) {
-  const deadline = Date.now() + TOTAL_BUDGET_MS;
+  const started = Date.now();
+  const deadline = started + TOTAL_BUDGET_MS;
   const problems: string[] = [];
-  for (const model of MODELS) {
+  let lightThinking = true; // dropped if a model doesn't accept the setting
+  for (let m = 0; m < MODELS.length; m++) {
+    const model = MODELS[m];
     const left = deadline - Date.now();
-    if (left < 3000) break;
+    if (left < 5000) break;
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), Math.min(CALL_TIMEOUT_MS, left));
+    const timer = setTimeout(() => ctrl.abort(), Math.min(m === 0 ? FIRST_CALL_TIMEOUT_MS : CALL_TIMEOUT_MS, left));
     try {
+      const generationConfig: Record<string, unknown> = { temperature: 0, responseMimeType: 'application/json', responseSchema: schema };
+      // Reading and copying needs little reasoning; less "thinking" makes the answer much faster.
+      if (lightThinking) generationConfig.thinkingConfig = { thinkingLevel: 'low' };
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST',
         signal: ctrl.signal,
@@ -212,19 +220,29 @@ async function gemini(apiKey: string, system: string, parts: unknown[], schema: 
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
           contents: [{ role: 'user', parts }],
-          generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: schema },
+          generationConfig,
         }),
       });
       if (res.status === 429 || res.status === 404 || res.status >= 500) {
         problems.push(`${model}: ${res.status}`);
         continue;
       }
-      if (!res.ok) throw new Error(`Gemini API ${res.status} (${model}): ${(await res.text()).slice(0, 300)}`);
+      if (!res.ok) {
+        const body = (await res.text()).slice(0, 300);
+        if (res.status === 400 && lightThinking && /thinking/i.test(body)) {
+          // This model doesn't take the setting: ask it again without.
+          lightThinking = false;
+          notes.push(`${model}: no thinking setting`);
+          m--;
+          continue;
+        }
+        throw new Error(`Gemini API ${res.status} (${model}): ${body}`);
+      }
       const data = await res.json();
+      notes.push(`${model} answered in ${Math.round((Date.now() - started) / 1000)}s`);
       const candidate = data.candidates?.[0];
       const text = (candidate?.content?.parts || []).map((p: { text?: string }) => p.text || '').join('');
       const reason = candidate?.finishReason || data.promptFeedback?.blockReason || '';
-      if (model !== MODELS[0]) notes.push(`answered by ${model}`);
       if (['RECITATION', 'SAFETY', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'OTHER'].includes(reason) && (!text || reason === 'RECITATION')) {
         throw new BlockedError(`${model}: ${reason}`);
       }
