@@ -18,11 +18,14 @@ function looksCutOff(corners, w, h) {
 }
 
 // Straighten & crop: shows the photo with 4 draggable corners.
-// onDone(flatCanvas) gets the full-resolution, flattened, lightly enhanced result.
-// The flow's bottom bar holds Continue: it calls ref.current.confirm(), and onStatus(status)
+// Either a new `file` (corners are detected), or `edit` = { source, corners, initial } to adjust
+// an earlier crop of the same photo (with its rotation and corners).
+// onDone(flatCanvas, { source, corners, initial }) gets the full-resolution, flattened, lightly
+// enhanced result, plus what's needed to edit it again later.
+// The flow's bottom bar holds Done: it calls ref.current.confirm(), and onStatus(status)
 // tells it when the screen is ready or busy.
 // onRemove (optional): delete this photo and go back to the photo step.
-export default function CropScreen({ ref, file, onCancel, onDone, onStatus, onRemove }) {
+export default function CropScreen({ ref, file, edit, onCancel, onDone, onStatus, onRemove }) {
   const t = useT();
   const [status, setStatus] = useState('loading'); // loading | ready | error | working
   useEffect(() => { onStatus?.(status); }, [status, onStatus]);
@@ -49,6 +52,16 @@ export default function CropScreen({ ref, file, onCancel, onDone, onStatus, onRe
     let cancelled = false;
     (async () => {
       try {
+        if (edit) {
+          // Adjusting an earlier crop: same photo, same rotation, the corners as they were.
+          const cv = await loadOpenCV();
+          if (cancelled) return;
+          cvRef.current = cv;
+          setup(edit.source, edit.corners);
+          setState((s) => ({ ...s, initial: edit.initial || edit.corners }));
+          setStatus('ready');
+          return;
+        }
         const [cv, source] = await Promise.all([loadOpenCV(), fileToCanvas(file)]);
         if (cancelled) return;
         cvRef.current = cv;
@@ -128,7 +141,7 @@ export default function CropScreen({ ref, file, onCancel, onDone, onStatus, onRe
     try {
       const cv = cvRef.current;
       const flat = enhance(cv, flatten(cv, state.source, state.corners));
-      onDone(flat);
+      onDone(flat, { source: state.source, corners: state.corners, initial: state.initial });
     } catch {
       setError(t('add.errors.process'));
       setStatus('error');

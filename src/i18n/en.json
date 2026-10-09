@@ -137,7 +137,9 @@
       "exampleGood": "The whole book, straight, on a plain surface",
       "exampleBad": "Cut off, tilted or on a patterned background",
       "retake": "Take it again",
-      "remove": "Delete photo"
+      "remove": "Delete photo",
+      "edit": "Edit",
+      "delete": "Delete"
     },
     "crop": {
       "preparing": "Getting the photo ready…",
@@ -153,7 +155,8 @@
       "tr": "Top-right corner",
       "br": "Bottom-right corner",
       "bl": "Bottom-left corner",
-      "continue": "Continue"
+      "title": "Straighten and crop",
+      "done": "Done"
     },
     "when": {
       "title": "When did you read it?",
