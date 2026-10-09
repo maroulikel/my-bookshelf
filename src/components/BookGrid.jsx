@@ -1,7 +1,7 @@
 import BookCard, { BookCardSkeleton } from './BookCard.jsx';
 import { useT } from '../i18n/index.jsx';
 
-export default function BookGrid({ books, loading, onOpen, eagerCount = 10 }) {
+export default function BookGrid({ books, loading, onOpen, eagerCount = 10, highlightId }) {
   const t = useT();
   if (loading) {
     return (
@@ -14,7 +14,7 @@ export default function BookGrid({ books, loading, onOpen, eagerCount = 10 }) {
   return (
     <ul className="grid">
       {books.map((book, i) => (
-        <BookCard key={book.id} book={book} eager={i < eagerCount} onOpen={onOpen} />
+        <BookCard key={book.id} book={book} eager={i < eagerCount} onOpen={onOpen} highlight={book.id === highlightId} />
       ))}
     </ul>
   );

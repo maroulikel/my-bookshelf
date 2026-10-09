@@ -12,6 +12,7 @@ Read docs/PLAN.md before working on any phase. Update its checklist when a phase
   5. Commit with a clear message, push the branch, and open a pull request with `gh pr create`.
   6. In the PR description, explain in plain language what changed and why. For visual changes, include before/after screenshots.
   7. Give me the PR link.
+- Every PR gets a Vercel preview link. Include it in the PR description.
 - Don't merge pull requests yourself. I'll review and merge them on GitHub.
 - If I ask for fixes on an open PR, push them to the same branch instead of opening a new PR.
 

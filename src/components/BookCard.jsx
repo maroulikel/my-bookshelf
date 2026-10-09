@@ -2,10 +2,10 @@ import Cover from './Cover.jsx';
 import { useT } from '../i18n/index.jsx';
 import { categoryLabel } from '../i18n/categories.js';
 
-export default function BookCard({ book, eager, onOpen }) {
+export default function BookCard({ book, eager, onOpen, highlight }) {
   const t = useT();
   return (
-    <li className="card" onClick={(e) => onOpen(book.id, e.currentTarget.querySelector('.open'))}>
+    <li className={highlight ? 'card is-new' : 'card'} data-book-id={book.id} onClick={(e) => onOpen(book.id, e.currentTarget.querySelector('.open'))}>
       <div className="media">
         <div className="cover">
           <Cover src={book.coverUrl} alt={t('detail.coverOf', { title: book.title })} title={book.title} author={book.author} eager={eager} />

@@ -8,7 +8,10 @@ import MyShelfPage from './pages/MyShelfPage.jsx';
 import FriendsPage from './pages/FriendsPage.jsx';
 import { useI18n } from './i18n/index.jsx';
 import { supabase, configError } from './lib/supabase.js';
-import { isMember, loadMemberProfiles, loadShelf, loadFriendsBooks, saveLanguage, clearSignedUrlCache } from './lib/books.js';
+import { isMember, loadMemberProfiles, loadShelf, loadFriendsBooks, loadBook, saveLanguage, clearSignedUrlCache } from './lib/books.js';
+import { deleteBook } from './lib/bookMutations.js';
+import AddBookFlow from './components/addbook/AddBookFlow.jsx';
+import Toast from './components/Toast.jsx';
 import { sortByMostRecentlyRead } from './lib/reading.js';
 import { shelfTitle, fromShelfName } from './lib/shelves.js';
 
@@ -152,6 +155,42 @@ export default function App() {
   const owner = openBookData && openBookData.owner_id !== userId
     ? profiles?.find((p) => p.id === openBookData.owner_id) : null;
 
+  // ----- Add / edit / delete my own books -----
+  const [flow, setFlow] = useState(null);         // null | { mode: 'add' | 'edit' | 'back', book? }
+  const [toast, setToast] = useState(null);       // { id, text }
+  const [highlightId, setHighlightId] = useState(null);
+  const showToast = (text) => setToast({ id: Date.now(), text });
+
+  const bookSaved = async (id) => {
+    const mode = flow.mode;
+    setFlow(null);
+    try {
+      const fresh = await loadBook(userId, id);
+      setMyBooks((books) => sortByMostRecentlyRead([...(books || []).filter((b) => b.id !== id), fresh]));
+    } catch { /* it's saved; the next load will show it */ }
+    if (mode === 'add') {
+      showToast(t('shelf.added'));
+      setHighlightId(id);
+      // Bring the new book into view once it's on the shelf.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        document.querySelector(`[data-book-id="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }));
+      setTimeout(() => setHighlightId((h) => (h === id ? null : h)), 2600);
+    } else {
+      showToast(t('shelf.updated'));
+    }
+  };
+  const removeBook = async (book) => {
+    await deleteBook({ userId, book });
+    setMyBooks((books) => (books || []).filter((b) => b.id !== book.id));
+    showToast(t('shelf.deleted'));
+  };
+  const ownActions = openBookData && openBookData.owner_id === userId ? {
+    onEdit: (b) => setFlow({ mode: 'edit', book: b }),
+    onAddBack: (b) => setFlow({ mode: 'back', book: b }),
+    onDelete: removeBook,
+  } : null;
+
   // ----- Screens -----
   const errorText = error === 'config' ? t('auth.missingConfig') : error;
   if (status === 'error') return <SignIn onSignIn={() => {}} busy error={errorText} />;
@@ -169,16 +208,28 @@ export default function App() {
     <>
       <TopBar user={user} onLanguageChange={changeLanguage} onSignOut={signOut} />
       <Routes>
-        <Route path="/" element={<MyShelfPage me={me} books={myBooks} error={error} onOpen={openBook} />} />
+        <Route path="/" element={<MyShelfPage me={me} books={myBooks} error={error} onOpen={openBook} onAdd={() => setFlow({ mode: 'add' })} highlightId={highlightId} />} />
         <Route path="/friends" element={<FriendsPage me={me} profiles={profiles} books={friendsBooks} error={error} onOpen={openBook} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <BookDetail
         book={openBookData}
         fromShelf={owner ? fromShelfName(owner, lang) : null}
+        actions={ownActions}
         onClose={closeBook}
         returnFocusTo={lastTrigger}
       />
+      {flow && (
+        <AddBookFlow
+          key={flow.mode + (flow.book?.id || '')}
+          mode={flow.mode}
+          book={flow.book}
+          userId={userId}
+          onClose={() => setFlow(null)}
+          onSaved={bookSaved}
+        />
+      )}
+      <Toast toast={toast} onDone={() => setToast(null)} />
     </>
   );
 }

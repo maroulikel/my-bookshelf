@@ -94,6 +94,44 @@ if (adminId) {
     check(other.startsWith('blocked'), `cannot add a book for someone else: ${other}`);
     const adminFlag = await attempt(`update public.profiles set is_admin = true where id = $1`, [adminId]);
     check(adminFlag.startsWith('blocked'), `cannot change is_admin directly: ${adminFlag}`);
+
+    // Storage: a member may only write in their own folder ({user_id}/...), including the
+    // per-book subfolders used when adding books ({user_id}/{book_id}/cover.jpg).
+    const someone = randomUUID();
+    const ownUpload = await attempt(`insert into storage.objects (bucket_id, name, owner) values ('covers', $1, $2)`, [`${adminId}/${randomUUID()}/cover.jpg`, adminId]);
+    check(ownUpload === 'allowed', `can upload into own folder: ${ownUpload}`);
+    const otherUpload = await attempt(`insert into storage.objects (bucket_id, name, owner) values ('covers', $1, $2)`, [`${someone}/${randomUUID()}/cover.jpg`, adminId]);
+    check(otherUpload.startsWith('blocked'), `cannot upload into someone else's folder: ${otherUpload}`);
+    const rootUpload = await attempt(`insert into storage.objects (bucket_id, name, owner) values ('covers', 'loose.jpg', $1)`, [adminId]);
+    check(rootUpload.startsWith('blocked'), `cannot upload outside any folder: ${rootUpload}`);
+  });
+
+  // Someone else's files can't be changed or deleted by a member (checked with a real file
+  // owned by a made-up user, created inside this rolled-back transaction).
+  console.log(`\n— Member vs. someone else's files`);
+  const strangerPath = `${randomUUID()}/${randomUUID()}/cover.jpg`;
+  await client.query('begin');
+  try {
+    await client.query(`insert into storage.objects (bucket_id, name) values ('covers', $1)`, [strangerPath]);
+    const myPath = `${adminId}/${randomUUID()}/cover.jpg`;
+    await client.query(`insert into storage.objects (bucket_id, name) values ('covers', $1)`, [myPath]);
+    // Supabase blocks direct SQL deletes from Storage by default (use the API); allow it for
+    // this rolled-back test so the security rules are what decide.
+    await client.query(`set local storage.allow_delete_query = 'true'`);
+    await client.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: adminId, role: 'authenticated', aud: 'authenticated' })]);
+    await client.query('set local role authenticated');
+    const del = await client.query(`delete from storage.objects where bucket_id = 'covers' and name = $1`, [strangerPath]);
+    check(del.rowCount === 0, `cannot delete someone else's cover file (rows deleted: ${del.rowCount})`);
+    const upd = await client.query(`update storage.objects set name = name where bucket_id = 'covers' and name = $1`, [strangerPath]);
+    check(upd.rowCount === 0, `cannot overwrite someone else's cover file (rows changed: ${upd.rowCount})`);
+    const mine = await client.query(`delete from storage.objects where bucket_id = 'covers' and name = $1`, [myPath]);
+    check(mine.rowCount === 1, `can delete own cover file (rows deleted: ${mine.rowCount})`);
+    const bookDel = await client.query(`delete from public.books where owner_id <> $1`, [adminId]);
+    check(bookDel.rowCount === 0, `cannot delete anyone else's books (rows deleted: ${bookDel.rowCount})`);
+  } finally {
+    await client.query('rollback');
+  }
+  await as('authenticated', adminId, async () => {
   });
 }
 

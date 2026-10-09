@@ -27,3 +27,6 @@ supabase/.branches/
 
 # Build output
 dist/
+
+# Vercel CLI link (local only)
+.vercel/

@@ -56,7 +56,8 @@
   },
   "read": {
     "inSeason": "{emoji} Read in {season} {year}",
-    "inYear": "📖 Read in {year}"
+    "inYear": "📖 Read in {year}",
+    "inSeasonOnly": "{emoji} Read in {season}"
   },
   "seasons": {
     "spring": "Spring",
@@ -90,5 +91,113 @@
     "short-stories": "Short Stories",
     "thriller": "Thriller",
     "young-adult": "Young Adult"
+  },
+  "shelf": {
+    "addBook": "+ Add a book",
+    "addBookFab": "Add a book",
+    "empty": "Your bookshelf is empty. Add your first book.",
+    "added": "Book added",
+    "updated": "Changes saved",
+    "deleted": "Book deleted"
+  },
+  "actions": {
+    "edit": "Edit",
+    "addBack": "Add back cover",
+    "delete": "Delete",
+    "deleteTitle": "Delete this book?",
+    "deleteText": "This can't be undone.",
+    "cancel": "Cancel",
+    "deleting": "Deleting…",
+    "deleteError": "Couldn't delete the book: {message}"
+  },
+  "add": {
+    "titleAdd": "Add a book",
+    "titleEdit": "Edit book",
+    "titleBack": "Add back cover",
+    "stepOf": "Step {n} of {total}",
+    "steps": {
+      "front": "Front cover",
+      "back": "Back cover",
+      "when": "When you read it",
+      "details": "Details"
+    },
+    "back": "Back",
+    "next": "Next",
+    "save": "Save book",
+    "saving": "Saving…",
+    "discardTitle": "Discard this book?",
+    "discardChangesTitle": "Discard your changes?",
+    "discard": "Discard",
+    "keepEditing": "Keep editing",
+    "photo": {
+      "frontTitle": "Photograph the front cover",
+      "backTitle": "Photograph the back cover",
+      "take": "Take photo",
+      "library": "Choose from library",
+      "upload": "Upload photo",
+      "replace": "Replace photo",
+      "dropHere": "or drop a photo here",
+      "tip": "Place the book flat on a plain surface, in good light, and fill most of the photo.",
+      "skip": "Skip for now",
+      "skipNote": "Without the back cover the summary can't be filled in. You can add it later from the book's page."
+    },
+    "crop": {
+      "preparing": "Getting the photo ready…",
+      "hintDetected": "We found the book. Drag the corners if they need adjusting.",
+      "hintManual": "We couldn't find the book's edges. Drag the four corners onto the book's corners.",
+      "preview": "Preview",
+      "rotate": "Rotate 90°",
+      "reset": "Reset",
+      "useThis": "Use this",
+      "working": "Straightening…",
+      "choseAnother": "Choose another photo",
+      "cutOff": "The book looks cut off. Take the photo again with the whole book in the frame.",
+      "retake": "Retake photo",
+      "tl": "Top-left corner",
+      "tr": "Top-right corner",
+      "br": "Bottom-right corner",
+      "bl": "Bottom-left corner"
+    },
+    "when": {
+      "title": "When did you read it?",
+      "season": "Season",
+      "dontRemember": "I don't remember",
+      "year": "Year",
+      "seasons": {
+        "spring": "Spring",
+        "summer": "Summer",
+        "autumn": "Autumn",
+        "winter": "Winter"
+      },
+      "optional": "Optional: skip it if you don't remember.",
+      "yearUnknown": "Don't remember",
+      "notSet": "When you read it won't be shown.",
+      "skip": "Skip this step"
+    },
+    "details": {
+      "title": "Details",
+      "bookTitle": "Title",
+      "author": "Author",
+      "language": "Language",
+      "languages": {
+        "el": "Greek",
+        "en": "English",
+        "other": "Other"
+      },
+      "categories": "Categories",
+      "pickCategory": "Pick at least one category.",
+      "publisher": "Publisher",
+      "isbn": "ISBN",
+      "summary": "Summary",
+      "summaryHint": "The text from the back cover.",
+      "required": "Required"
+    },
+    "errors": {
+      "heic": "This browser can't open HEIC photos. On iPhone, choose the photo from the library (it's converted automatically), or set Settings › Camera › Formats to “Most Compatible”.",
+      "unreadable": "This file couldn't be opened as a photo. Try another one.",
+      "tools": "The photo tools couldn't load. Check your connection and try again.",
+      "process": "Something went wrong straightening the photo. Try again or choose another photo.",
+      "save": "Couldn't save the book: {message}. Nothing was saved; try again."
+    }
   }
 }
