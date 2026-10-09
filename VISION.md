@@ -14,6 +14,7 @@ North star: an invite-only circle of friends who browse each other's bookshelves
 | Hook | Value |
 |---|---|
 | `tokens-path` | src/styles.css |
+| `icon-package` | @hugeicons/core-free-icons |
 <!-- qd:tokens -->
 | Token | Value | Use |
 |---|---|---|
