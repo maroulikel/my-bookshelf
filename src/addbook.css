@@ -122,7 +122,17 @@ dialog.flow-dialog::backdrop { background: rgba(0, 0, 0, .4); }
 
 /* The current photo (going back to this step, or editing a book) */
 .photo-current { display: grid; place-items: center; padding: 8px 0; }
-.photo-current img { max-height: 280px; width: auto; border-radius: var(--book-radius); box-shadow: var(--book-shadow); }
+.photo-current-frame { position: relative; }
+.photo-current img { display: block; max-height: 260px; width: auto; border-radius: var(--book-radius); box-shadow: var(--book-shadow); }
+/* Delete: a 44×44 round button over the photo's top-right corner */
+.photo-remove {
+  position: absolute; top: -14px; right: -14px;
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 1px solid var(--line); border-radius: 50%; background: var(--bg); color: var(--ink);
+  box-shadow: var(--shadow-soft); cursor: pointer;
+}
+.photo-remove svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.photo-remove:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .photo-buttons { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 @media (max-width: 743px) { .photo-buttons .btn-pill { flex: 1 1 100%; min-height: 48px; } }
@@ -151,10 +161,8 @@ dialog.flow-dialog::backdrop { background: rgba(0, 0, 0, .4); }
 .crop-hit { fill: transparent; cursor: grab; touch-action: none; }
 .crop-hit:active { cursor: grabbing; }
 .crop-hit:focus-visible { outline: none; fill: rgba(255, 255, 255, .35); }
-.crop-actions { display: grid; gap: 12px; margin-top: 16px; }
-.crop-secondary { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.crop-actions .btn-pill { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 14px; }
-.crop-continue { width: 100%; min-height: 48px; }
+.crop-secondary { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.crop-secondary .btn-pill { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 14px; }
 .btn-icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- Chips (seasons, categories) ---------- */

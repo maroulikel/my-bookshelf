@@ -136,7 +136,8 @@
       "skipNote": "Without the back cover the summary can't be filled in. You can add it later from the book's page.",
       "exampleGood": "The whole book, straight, on a plain surface",
       "exampleBad": "Cut off, tilted or on a patterned background",
-      "retake": "Take it again"
+      "retake": "Take it again",
+      "remove": "Delete photo"
     },
     "crop": {
       "preparing": "Getting the photo ready…",

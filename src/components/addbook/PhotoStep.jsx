@@ -8,7 +8,8 @@ const isTouchDevice = () => typeof matchMedia === 'function' && matchMedia('(poi
 // current photo, if there is one), then take / choose / upload. On a computer a photo can also
 // be dropped anywhere on the step.
 // `kind`: 'front' | 'back' (for the examples). `previewUrl`: the current photo, if any.
-export default function PhotoStep({ kind, title, previewUrl, previewAlt, onFile, skip }) {
+// `onRemove` (only for a photo taken in this flow): deletes it, to take or choose another.
+export default function PhotoStep({ kind, title, previewUrl, previewAlt, onFile, onRemove, skip }) {
   const t = useT();
   const camera = useRef(null);
   const library = useRef(null);
@@ -40,9 +41,18 @@ export default function PhotoStep({ kind, title, previewUrl, previewAlt, onFile,
       <h2 className="flow-title">{title}</h2>
       <p className="flow-subtitle">{t('add.photo.tip')}</p>
 
-      {previewUrl
-        ? <div className="photo-current"><img src={previewUrl} alt={previewAlt} /></div>
-        : <PhotoExamples kind={kind} />}
+      {previewUrl ? (
+        <div className="photo-current">
+          <div className="photo-current-frame">
+            <img src={previewUrl} alt={previewAlt} />
+            {onRemove && (
+              <button type="button" className="photo-remove" onClick={onRemove} aria-label={t('add.photo.remove')}>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 8.5h6.6l.7-8.5M6.8 7v4M9.2 7v4" /></svg>
+              </button>
+            )}
+          </div>
+        </div>
+      ) : <PhotoExamples kind={kind} />}
 
       <div className="photo-buttons">
         {touch ? (

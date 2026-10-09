@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { useT } from '../../i18n/index.jsx';
 import { loadOpenCV } from '../../lib/opencv.js';
 import {
@@ -17,9 +17,12 @@ function looksCutOff(corners, w, h) {
 
 // Straighten & crop: shows the photo with 4 draggable corners.
 // onDone(flatCanvas) gets the full-resolution, flattened, lightly enhanced result.
-export default function CropScreen({ file, onCancel, onDone }) {
+// The flow's bottom bar holds Continue: it calls ref.current.confirm(), and onStatus(status)
+// tells it when the screen is ready or busy.
+export default function CropScreen({ ref, file, onCancel, onDone, onStatus }) {
   const t = useT();
   const [status, setStatus] = useState('loading'); // loading | ready | error | working
+  useEffect(() => { onStatus?.(status); }, [status, onStatus]);
   const [error, setError] = useState(null);
   const [detected, setDetected] = useState(true);
   const [cutOff, setCutOff] = useState(false);
@@ -129,6 +132,9 @@ export default function CropScreen({ file, onCancel, onDone }) {
     }
   };
 
+  // Continue (from the bottom bar): ignore repeat presses while it's working.
+  useImperativeHandle(ref, () => ({ confirm: () => { if (status === 'ready') useThis(); } }));
+
   const points = useMemo(() => state?.corners.map((p) => `${p.x},${p.y}`).join(' '), [state]);
   const working = status === 'working';
   // Screen pixels -> photo units. Handles are drawn at a fixed screen size and always kept fully
@@ -208,23 +214,13 @@ export default function CropScreen({ file, onCancel, onDone }) {
           </svg>
         </div>
       </div>
-      {/* Rotate and Reset side by side, then Continue across the full width. */}
-      <div className="crop-actions">
-        <div className="crop-secondary">
-          <button type="button" className="btn-pill" onClick={rotate} disabled={working}>
-            <svg className="btn-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3" /></svg>
-            {t('add.crop.rotate')}
-          </button>
-          <button type="button" className="btn-pill" onClick={reset} disabled={working}>{t('add.crop.reset')}</button>
-        </div>
-        <button
-          type="button"
-          className="btn-pill btn-primary crop-continue"
-          onClick={() => { if (!working) useThis(); }}
-          aria-busy={working}
-        >
-          {working ? t('add.crop.working') : t('add.crop.continue')}
+      {/* Rotate and Reset side by side; Continue is in the flow's bottom bar, like Next. */}
+      <div className="crop-secondary">
+        <button type="button" className="btn-pill" onClick={rotate} disabled={working}>
+          <svg className="btn-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3" /></svg>
+          {t('add.crop.rotate')}
         </button>
+        <button type="button" className="btn-pill" onClick={reset} disabled={working}>{t('add.crop.reset')}</button>
       </div>
     </div>
   );
