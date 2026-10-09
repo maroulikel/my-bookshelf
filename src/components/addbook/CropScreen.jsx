@@ -15,7 +15,7 @@ function looksCutOff(corners, w, h) {
   return corners.some((p) => p.x < w * EDGE || p.y < h * EDGE || p.x > w * (1 - EDGE) || p.y > h * (1 - EDGE));
 }
 
-// Straighten & crop: shows the photo with 4 draggable corners and a live flattened preview.
+// Straighten & crop: shows the photo with 4 draggable corners.
 // onDone(flatCanvas) gets the full-resolution, flattened, lightly enhanced result.
 export default function CropScreen({ file, onCancel, onDone }) {
   const t = useT();
@@ -25,7 +25,6 @@ export default function CropScreen({ file, onCancel, onDone }) {
   const [cutOff, setCutOff] = useState(false);
   const [state, setState] = useState(null);         // { source, display, scale, corners, initial }
   const cvRef = useRef(null);
-  const previewRef = useRef(null);
   const svgRef = useRef(null);
   const dragging = useRef(null);                    // { index, dx, dy } while a corner is being dragged
   const [boxWidth, setBoxWidth] = useState(0);      // rendered photo width in screen pixels
@@ -68,21 +67,6 @@ export default function CropScreen({ file, onCancel, onDone }) {
     display.getContext('2d').drawImage(source, 0, 0, display.width, display.height);
     setState({ source, display, displayUrl: display.toDataURL('image/jpeg', 0.85), scale, corners, initial: corners });
   }
-
-  // Live preview of the flattened result (from the smaller display copy, so it's fast).
-  useEffect(() => {
-    if (!state || !cvRef.current || !previewRef.current) return;
-    const raf = requestAnimationFrame(() => {
-      try {
-        const small = state.corners.map((p) => ({ x: p.x * state.scale, y: p.y * state.scale }));
-        const flat = flatten(cvRef.current, state.display, small, { maxLong: 420 });
-        const out = previewRef.current;
-        out.width = flat.width; out.height = flat.height;
-        out.getContext('2d').drawImage(flat, 0, 0);
-      } catch { /* a momentarily odd shape while dragging: keep the last preview */ }
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [state]);
 
   // Dragging a corner (mouse, finger or pen).
   const toPhoto = (e) => {
@@ -146,6 +130,7 @@ export default function CropScreen({ file, onCancel, onDone }) {
   };
 
   const points = useMemo(() => state?.corners.map((p) => `${p.x},${p.y}`).join(' '), [state]);
+  const working = status === 'working';
   // Screen pixels -> photo units. Handles are drawn at a fixed screen size and always kept fully
   // inside the photo (tap area included), even when the book's corner is right at its edge.
   const unit = state && boxWidth ? state.source.width / boxWidth : (state ? Math.max(state.source.width, state.source.height) / 360 : 1);
@@ -177,7 +162,7 @@ export default function CropScreen({ file, onCancel, onDone }) {
       {cutOff ? (
         <div className="crop-retake" role="alert">
           <p>{t('add.crop.cutOff')}</p>
-          <button type="button" className="btn-pill btn-primary" onClick={onCancel}>{t('add.crop.retake')}</button>
+          <button type="button" className="link-btn" onClick={onCancel}>{t('add.crop.retake')}</button>
         </div>
       ) : (
         <p className="flow-note">{detected ? t('add.crop.hintDetected') : t('add.crop.hintManual')}</p>
@@ -223,19 +208,23 @@ export default function CropScreen({ file, onCancel, onDone }) {
           </svg>
         </div>
       </div>
-      {/* Small live preview next to the buttons, so everything stays on screen on phones. */}
-      <div className="crop-bottom">
-        <figure className="crop-preview">
-          <canvas ref={previewRef} aria-label={t('add.crop.preview')} />
-          <figcaption>{t('add.crop.preview')}</figcaption>
-        </figure>
-        <div className="crop-actions">
-          <button type="button" className="btn-pill" onClick={rotate} disabled={status === 'working'}>↻ {t('add.crop.rotate')}</button>
-          <button type="button" className="btn-pill" onClick={reset} disabled={status === 'working'}>{t('add.crop.reset')}</button>
-          <button type="button" className="btn-pill btn-primary" onClick={useThis} disabled={status === 'working'}>
-            {status === 'working' ? t('add.crop.working') : t('add.crop.useThis')}
+      {/* Rotate and Reset side by side, then Continue across the full width. */}
+      <div className="crop-actions">
+        <div className="crop-secondary">
+          <button type="button" className="btn-pill" onClick={rotate} disabled={working}>
+            <svg className="btn-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3" /></svg>
+            {t('add.crop.rotate')}
           </button>
+          <button type="button" className="btn-pill" onClick={reset} disabled={working}>{t('add.crop.reset')}</button>
         </div>
+        <button
+          type="button"
+          className="btn-pill btn-primary crop-continue"
+          onClick={() => { if (!working) useThis(); }}
+          aria-busy={working}
+        >
+          {working ? t('add.crop.working') : t('add.crop.continue')}
+        </button>
       </div>
     </div>
   );

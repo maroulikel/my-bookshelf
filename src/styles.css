@@ -6,6 +6,16 @@
   --muted: #717171;
   --line: #ebebeb;
   --focus: #222222;
+  --ok: #1f7a4d;
+  --bad: #c13515;
+  --notice-bg: #fff4e5;
+  /* Drawn example photos in the add-a-book flow */
+  --example-wood: #c8955f;
+  --example-wood-dark: #a5733f;
+  --example-cover: #2f5d62;
+  --example-cover-text: #e9dfc8;
+  --example-cover-art: #c9a24a;
+  --example-shadow: rgba(0, 0, 0, .18);
   --shadow-soft: 0 6px 16px rgba(0, 0, 0, .12);
   --radius: 12px;
   --book-radius: 4px;

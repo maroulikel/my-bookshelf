@@ -133,16 +133,17 @@
       "dropHere": "or drop a photo here",
       "tip": "Place the book flat on a plain surface, in good light, and fill most of the photo.",
       "skip": "Skip for now",
-      "skipNote": "Without the back cover the summary can't be filled in. You can add it later from the book's page."
+      "skipNote": "Without the back cover the summary can't be filled in. You can add it later from the book's page.",
+      "exampleGood": "The whole book, straight, on a plain surface",
+      "exampleBad": "Cut off, tilted or on a patterned background",
+      "retake": "Take it again"
     },
     "crop": {
       "preparing": "Getting the photo ready…",
       "hintDetected": "We found the book. Drag the corners if they need adjusting.",
       "hintManual": "We couldn't find the book's edges. Drag the four corners onto the book's corners.",
-      "preview": "Preview",
       "rotate": "Rotate 90°",
       "reset": "Reset",
-      "useThis": "Use this",
       "working": "Straightening…",
       "choseAnother": "Choose another photo",
       "cutOff": "The book looks cut off. Take the photo again with the whole book in the frame.",
@@ -150,7 +151,8 @@
       "tl": "Top-left corner",
       "tr": "Top-right corner",
       "br": "Bottom-right corner",
-      "bl": "Bottom-left corner"
+      "bl": "Bottom-left corner",
+      "continue": "Continue"
     },
     "when": {
       "title": "When did you read it?",

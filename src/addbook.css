@@ -63,10 +63,12 @@ dialog.flow-dialog::backdrop { background: rgba(0, 0, 0, .4); }
   }
 }
 .flow-head {
-  display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; row-gap: 4px;
-  padding: calc(8px + env(safe-area-inset-top)) 16px 10px; border-bottom: 1px solid var(--line);
+  display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; row-gap: 4px;
+  padding: calc(8px + env(safe-area-inset-top)) 12px 8px; border-bottom: 1px solid var(--line);
 }
-.flow-head .close-btn { margin: 0; grid-column: 1; grid-row: 1; }
+/* Close: a 44×44 tap area with a larger × */
+.flow-head .close-btn { width: 44px; height: 44px; margin: 0; grid-column: 1; grid-row: 1; }
+.flow-head .close-btn svg { width: 20px; height: 20px; stroke-width: 1.8; }
 .step-dots { grid-column: 2; grid-row: 1; display: flex; justify-content: center; gap: 8px; list-style: none; margin: 0; padding: 0; }
 .step-dots li { width: 8px; height: 8px; border-radius: 50%; background: var(--line); transition: background .2s var(--ease), transform .2s var(--ease); }
 .step-dots li.is-done { background: #b0b0b0; }
@@ -94,30 +96,51 @@ dialog.flow-dialog::backdrop { background: rgba(0, 0, 0, .4); }
 .progress-bar { height: 100%; background: var(--ink); transition: width .2s var(--ease); }
 
 /* ---------- Photo step ---------- */
-.dropzone {
-  border: 1.5px dashed #dddddd; border-radius: var(--radius);
-  min-height: 220px; display: grid; place-items: center; padding: 16px;
-  transition: border-color .15s var(--ease), background .15s var(--ease);
-}
-.dropzone.is-over { border-color: var(--ink); background: var(--surface); }
-.dropzone.has-photo { border-style: solid; border-color: var(--line); }
-.dropzone-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; }
-.photo-preview img { max-height: 300px; width: auto; border-radius: var(--book-radius); box-shadow: var(--book-shadow); }
-.photo-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
-@media (max-width: 743px) { .photo-buttons .btn-pill { flex: 1 1 100%; padding: 12px 18px; } }
+/* Title, the tip right under it as a subtitle, examples, then the buttons. */
+.photo-step .flow-title { margin-bottom: 8px; }
+.flow-subtitle { margin: 0 0 20px; font-size: 15px; line-height: 1.5; color: var(--muted); }
+/* On a computer a photo can be dropped anywhere on the step. */
+.photo-step { border-radius: var(--radius); outline: 2px dashed transparent; outline-offset: 8px; transition: outline-color .15s var(--ease); }
+.photo-step.is-over { outline-color: var(--ink); }
+
+/* Good / bad example photos, side by side */
+.photo-examples { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.photo-example { margin: 0; }
+.photo-example > svg { display: block; width: 100%; height: auto; border-radius: 10px; }
+.photo-example figcaption { display: flex; align-items: flex-start; gap: 6px; margin-top: 8px; font-size: 13px; line-height: 1.4; color: var(--ink); }
+.ex-surface { fill: var(--surface); }
+.ex-surface-busy { fill: var(--example-wood); }
+.ex-seam { stroke: var(--example-wood-dark); stroke-width: 1.5; fill: none; }
+.ex-book { fill: var(--example-cover); }
+.ex-shadow { fill: var(--example-shadow); }
+.ex-text, .ex-barcode { fill: var(--example-cover-text); }
+.ex-art { fill: var(--example-cover-art); }
+.ex-badge { flex: none; width: 16px; height: 16px; margin-top: 1px; }
+.ex-badge circle { fill: var(--ok); }
+.ex-badge.is-bad circle { fill: var(--bad); }
+.ex-badge path { fill: none; stroke: var(--bg); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The current photo (going back to this step, or editing a book) */
+.photo-current { display: grid; place-items: center; padding: 8px 0; }
+.photo-current img { max-height: 280px; width: auto; border-radius: var(--book-radius); box-shadow: var(--book-shadow); }
+
+.photo-buttons { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+@media (max-width: 743px) { .photo-buttons .btn-pill { flex: 1 1 100%; min-height: 48px; } }
+.photo-drop-note { margin-top: 8px; }
 .skip { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
 .skip .link-btn { margin: 0; padding-left: 0; }
 
 /* ---------- Straighten & crop ---------- */
-/* Photo on top (as big as fits), then a row with the small live preview and the buttons. */
+/* Photo on top (as big as fits), then Rotate | Reset, then Continue. */
 .crop { --crop-max-h: calc(100vh - 300px); --crop-max-h: calc(100dvh - 300px); }
 @media (min-width: 744px) { .crop { --crop-max-h: min(58vh, 520px); } }
 .crop > .flow-note { margin: 0 0 12px; }
-.crop.has-notice { --crop-max-h: calc(100vh - 400px); --crop-max-h: calc(100dvh - 400px); }
+.crop.has-notice { --crop-max-h: calc(100vh - 380px); --crop-max-h: calc(100dvh - 380px); }
 @media (min-width: 744px) { .crop.has-notice { --crop-max-h: min(50vh, 460px); } }
-.crop-retake { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: #fff4e5; color: #6b3d00; font-size: 14px; line-height: 1.45; }
-.crop-retake p { flex: 1 1 220px; margin: 0; }
-.crop-retake .btn-pill { padding: 9px 16px; }
+/* "Looks cut off" notice: normal text colour, and an underlined "take it again" link */
+.crop-retake { margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: var(--notice-bg); color: var(--ink); font-size: 14px; line-height: 1.45; }
+.crop-retake p { margin: 0; }
+.crop-retake .link-btn { margin: 4px 0 0; padding: 0; min-height: 32px; color: var(--ink); text-decoration-color: currentColor; }
 .crop-stage { display: flex; justify-content: center; }
 .crop-photo { position: relative; margin: 0 auto; background: var(--surface); border-radius: 8px; overflow: hidden; touch-action: none; }
 .crop-photo img, .crop-photo svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -128,15 +151,11 @@ dialog.flow-dialog::backdrop { background: rgba(0, 0, 0, .4); }
 .crop-hit { fill: transparent; cursor: grab; touch-action: none; }
 .crop-hit:active { cursor: grabbing; }
 .crop-hit:focus-visible { outline: none; fill: rgba(255, 255, 255, .35); }
-.crop-bottom { display: flex; align-items: flex-end; gap: 14px; margin-top: 14px; }
-.crop-preview { flex: none; margin: 0; text-align: center; }
-.crop-preview canvas { display: block; height: 88px; width: auto; max-width: 72px; object-fit: contain; border-radius: var(--book-radius); box-shadow: var(--book-shadow); background: var(--surface); }
-@media (min-width: 744px) { .crop-preview canvas { height: 120px; max-width: 100px; } }
-.crop-preview figcaption { margin-top: 6px; font-size: 11px; color: var(--muted); }
-.crop-actions { flex: 1; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
-.crop-actions .btn-pill { padding: 9px 14px; }
-.crop-actions .btn-primary { flex-basis: 100%; }
-@media (min-width: 744px) { .crop-actions .btn-primary { flex-basis: auto; } }
+.crop-actions { display: grid; gap: 12px; margin-top: 16px; }
+.crop-secondary { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.crop-actions .btn-pill { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 14px; }
+.crop-continue { width: 100%; min-height: 48px; }
+.btn-icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- Chips (seasons, categories) ---------- */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
