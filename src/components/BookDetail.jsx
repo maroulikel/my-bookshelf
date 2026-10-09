@@ -3,14 +3,19 @@ import Cover from './Cover.jsx';
 import { readText } from '../lib/reading.js';
 import { useT } from '../i18n/index.jsx';
 import { categoryLabel } from '../i18n/categories.js';
+import ConfirmDialog from './ConfirmDialog.jsx';
 
 const CLOSE_MS = 260;
 
 // Detail view: centred modal on desktop, bottom sheet (swipe down to close) on phones.
 // `book` set → opens; onClose is called once the closing animation has finished.
 // `fromShelf` (optional): the owner's shelf name, for books opened from a friend's shelf.
-export default function BookDetail({ book, fromShelf, onClose, returnFocusTo }) {
+// `actions` (only for your own books): { onEdit, onAddBack, onDelete }.
+export default function BookDetail({ book, fromShelf, actions, onClose, returnFocusTo }) {
   const t = useT();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(null);
   const dialogRef = useRef(null);
   const sheetRef = useRef(null);
   const [shown, setShown] = useState(null); // the book currently rendered (kept during the close animation)
@@ -121,8 +126,42 @@ export default function BookDetail({ book, fromShelf, onClose, returnFocusTo }) 
                 <p className="d-desc" lang={b.summary_language || undefined}>{b.summary}</p>
               </>
             )}
+            {actions && (
+              <>
+                <hr />
+                <div className="d-actions">
+                  <button type="button" className="btn-pill" onClick={() => actions.onEdit(b)}>{t('actions.edit')}</button>
+                  {!b.back_path && <button type="button" className="btn-pill" onClick={() => actions.onAddBack(b)}>{t('actions.addBack')}</button>}
+                  <button type="button" className="btn-pill btn-danger-quiet" onClick={() => { setDeleteError(null); setConfirmDelete(true); }}>{t('actions.delete')}</button>
+                </div>
+                {deleteError && <p className="flow-error" role="alert">{t('actions.deleteError', { message: deleteError })}</p>}
+              </>
+            )}
           </div>
         )}
+        <ConfirmDialog
+          open={confirmDelete}
+          title={t('actions.deleteTitle')}
+          message={t('actions.deleteText')}
+          confirmLabel={deleting ? t('actions.deleting') : t('actions.delete')}
+          cancelLabel={t('actions.cancel')}
+          danger
+          busy={deleting}
+          onCancel={() => setConfirmDelete(false)}
+          onConfirm={async () => {
+            setDeleting(true);
+            try {
+              await actions.onDelete(b);
+              setConfirmDelete(false);
+              close();
+            } catch (e) {
+              setDeleteError(e.message || String(e));
+              setConfirmDelete(false);
+            } finally {
+              setDeleting(false);
+            }
+          }}
+        />
       </div>
     </dialog>
   );
