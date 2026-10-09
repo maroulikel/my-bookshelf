@@ -73,13 +73,15 @@ export default function CropScreen({ file, onCancel, onDone }) {
   };
   const onPointerDown = (i) => (e) => {
     e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
     dragging.current = i;
+    // Keep receiving moves even if the finger slides off the handle (best effort).
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not capturable: moves still reach the svg */ }
   };
   const onPointerMove = (e) => {
-    if (dragging.current == null) return;
+    const index = dragging.current; // read now: the update below runs later, maybe after release
+    if (index == null) return;
     const p = toPhoto(e);
-    setState((s) => ({ ...s, corners: s.corners.map((c, k) => (k === dragging.current ? p : c)) }));
+    setState((s) => ({ ...s, corners: s.corners.map((c, k) => (k === index ? p : c)) }));
   };
   const onPointerUp = () => { dragging.current = null; };
   // Keyboard: arrow keys nudge a focused corner.
@@ -133,7 +135,15 @@ export default function CropScreen({ file, onCancel, onDone }) {
     <div className="crop">
       <p className="flow-note">{detected ? t('add.crop.hintDetected') : t('add.crop.hintManual')}</p>
       <div className="crop-stage">
-        <div className="crop-photo" style={{ aspectRatio: `${state.source.width} / ${state.source.height}` }}>
+        {/* Box sized to the photo's exact shape (never letterboxed), so the draggable corners
+            line up with the picture: as wide as fits, but never taller than --crop-max-h. */}
+        <div
+          className="crop-photo"
+          style={{
+            aspectRatio: `${state.source.width} / ${state.source.height}`,
+            width: `min(100%, calc(var(--crop-max-h) * ${state.source.width / state.source.height}))`,
+          }}
+        >
           <img src={state.displayUrl} alt="" draggable={false} />
           <svg
             ref={svgRef}
@@ -161,17 +171,20 @@ export default function CropScreen({ file, onCancel, onDone }) {
             ))}
           </svg>
         </div>
+      </div>
+      {/* Small live preview next to the buttons, so everything stays on screen on phones. */}
+      <div className="crop-bottom">
         <figure className="crop-preview">
           <canvas ref={previewRef} aria-label={t('add.crop.preview')} />
           <figcaption>{t('add.crop.preview')}</figcaption>
         </figure>
-      </div>
-      <div className="crop-actions">
-        <button type="button" className="btn-pill" onClick={rotate} disabled={status === 'working'}>↻ {t('add.crop.rotate')}</button>
-        <button type="button" className="btn-pill" onClick={reset} disabled={status === 'working'}>{t('add.crop.reset')}</button>
-        <button type="button" className="btn-pill btn-primary" onClick={useThis} disabled={status === 'working'}>
-          {status === 'working' ? t('add.crop.working') : t('add.crop.useThis')}
-        </button>
+        <div className="crop-actions">
+          <button type="button" className="btn-pill" onClick={rotate} disabled={status === 'working'}>↻ {t('add.crop.rotate')}</button>
+          <button type="button" className="btn-pill" onClick={reset} disabled={status === 'working'}>{t('add.crop.reset')}</button>
+          <button type="button" className="btn-pill btn-primary" onClick={useThis} disabled={status === 'working'}>
+            {status === 'working' ? t('add.crop.working') : t('add.crop.useThis')}
+          </button>
+        </div>
       </div>
     </div>
   );

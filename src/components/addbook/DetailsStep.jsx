@@ -5,11 +5,12 @@ import { CATEGORY_KEYS, categoryLabel } from '../../i18n/categories.js';
 // The book's details. Typed in by hand for now; Phase 4's AI will pre-fill the same `value`.
 export default function DetailsStep({ value, onChange, coverUrl, showErrors }) {
   const { t, lang } = useI18n();
-  const set = (field) => (e) => onChange({ ...value, [field]: e.target.value });
-  const toggle = (key) => onChange({
-    ...value,
-    categories: value.categories.includes(key) ? value.categories.filter((c) => c !== key) : [...value.categories, key],
-  });
+  // Updates build on the latest state (not this render's copy), so quick taps never overwrite each other.
+  const set = (field) => (e) => { const v = e.target.value; onChange((prev) => ({ ...prev, [field]: v })); };
+  const toggle = (key) => onChange((prev) => ({
+    ...prev,
+    categories: prev.categories.includes(key) ? prev.categories.filter((c) => c !== key) : [...prev.categories, key],
+  }));
   const categories = useMemo(() => {
     const collator = new Intl.Collator(lang, { sensitivity: 'base' });
     return CATEGORY_KEYS.map((key) => ({ key, label: categoryLabel(t, key) })).sort((a, b) => collator.compare(a.label, b.label));

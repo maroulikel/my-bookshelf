@@ -22,7 +22,7 @@ export default function WhenStep({ value, onChange, onSkip }) {
           <button
             key={s} type="button" role="radio" aria-checked={value.season === s}
             className={`chip${value.season === s ? ' is-on' : ''}`}
-            onClick={() => onChange({ ...value, season: s })}
+            onClick={() => onChange((prev) => ({ ...prev, season: s }))}
           >
             <span aria-hidden="true">{SEASON_EMOJI[s]}</span> {t(`add.when.seasons.${s}`)}
           </button>
@@ -30,7 +30,7 @@ export default function WhenStep({ value, onChange, onSkip }) {
         <button
           type="button" role="radio" aria-checked={value.season === null}
           className={`chip${value.season === null ? ' is-on' : ''}`}
-          onClick={() => onChange({ ...value, season: null })}
+          onClick={() => onChange((prev) => ({ ...prev, season: null }))}
         >
           {t('add.when.dontRemember')}
         </button>
@@ -39,7 +39,7 @@ export default function WhenStep({ value, onChange, onSkip }) {
       <label className="field">
         <span className="field-label">{t('add.when.year')}</span>
         <span className="select-pill">
-          <select value={value.year ?? ''} onChange={(e) => onChange({ ...value, year: e.target.value ? Number(e.target.value) : null })}>
+          <select value={value.year ?? ''} onChange={(e) => { const y = e.target.value ? Number(e.target.value) : null; onChange((prev) => ({ ...prev, year: y })); }}>
             <option value="">{t('add.when.yearUnknown')}</option>
             {years.map((y) => <option key={y} value={y}>{y}</option>)}
           </select>

@@ -109,13 +109,12 @@ dialog.flow-dialog::backdrop { background: rgba(0, 0, 0, .4); }
 .skip .link-btn { margin: 0; padding-left: 0; }
 
 /* ---------- Straighten & crop ---------- */
+/* Photo on top (as big as fits), then a row with the small live preview and the buttons. */
+.crop { --crop-max-h: calc(100vh - 300px); --crop-max-h: calc(100dvh - 300px); }
+@media (min-width: 744px) { .crop { --crop-max-h: min(58vh, 520px); } }
 .crop > .flow-note { margin: 0 0 12px; }
-.crop-stage { display: grid; grid-template-columns: 1fr; gap: 16px; }
-@media (min-width: 744px) { .crop-stage { grid-template-columns: 1fr 140px; align-items: start; } }
-.crop-photo {
-  position: relative; width: 100%; max-height: 60vh; margin: 0 auto;
-  background: var(--surface); border-radius: 8px; overflow: hidden; touch-action: none;
-}
+.crop-stage { display: flex; justify-content: center; }
+.crop-photo { position: relative; margin: 0 auto; background: var(--surface); border-radius: 8px; overflow: hidden; touch-action: none; }
 .crop-photo img, .crop-photo svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .crop-photo img { object-fit: contain; user-select: none; -webkit-user-drag: none; }
 .crop-photo svg { overflow: visible; }
@@ -124,12 +123,15 @@ dialog.flow-dialog::backdrop { background: rgba(0, 0, 0, .4); }
 .crop-hit { fill: transparent; cursor: grab; touch-action: none; }
 .crop-hit:active { cursor: grabbing; }
 .crop-hit:focus-visible { outline: none; fill: rgba(255, 255, 255, .35); }
-.crop-preview { margin: 0; text-align: center; }
-.crop-preview canvas { max-width: 100%; max-height: 220px; border-radius: var(--book-radius); box-shadow: var(--book-shadow); background: var(--surface); }
-.crop-preview figcaption { margin-top: 6px; font-size: 12px; color: var(--muted); }
-@media (max-width: 743px) { .crop-preview canvas { max-height: 150px; } }
-.crop-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
-.crop-actions .btn-primary { margin-left: auto; }
+.crop-bottom { display: flex; align-items: flex-end; gap: 14px; margin-top: 14px; }
+.crop-preview { flex: none; margin: 0; text-align: center; }
+.crop-preview canvas { display: block; height: 88px; width: auto; max-width: 72px; object-fit: contain; border-radius: var(--book-radius); box-shadow: var(--book-shadow); background: var(--surface); }
+@media (min-width: 744px) { .crop-preview canvas { height: 120px; max-width: 100px; } }
+.crop-preview figcaption { margin-top: 6px; font-size: 11px; color: var(--muted); }
+.crop-actions { flex: 1; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.crop-actions .btn-pill { padding: 9px 14px; }
+.crop-actions .btn-primary { flex-basis: 100%; }
+@media (min-width: 744px) { .crop-actions .btn-primary { flex-basis: auto; } }
 
 /* ---------- Chips (seasons, categories) ---------- */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -158,6 +160,7 @@ dialog.flow-dialog::backdrop { background: rgba(0, 0, 0, .4); }
 .field .select-pill select { min-width: 160px; font-size: 16px; }
 
 /* ---------- When did you read it? ---------- */
+.when-optional { margin: -8px 0 16px; }
 .when-step .chips { margin-bottom: 24px; }
 .when-preview { margin: 8px 0 0; padding: 14px 16px; border-radius: 12px; background: var(--surface); font-size: 16px; }
 

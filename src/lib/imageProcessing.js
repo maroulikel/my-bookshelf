@@ -93,23 +93,27 @@ export function detectCorners(cv, canvas) {
     cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
     cv.GaussianBlur(gray, gray, new cv.Size(5, 5), 0);
 
-    // Two complementary ways to separate the book from a plain surface: edges, and brightness.
+    // Ways to separate the book from a plain surface: colour difference from the surface
+    // (sampled along the photo's border), edges, and brightness.
     const attempts = [
-      () => { cv.Canny(gray, work, 30, 90); cv.dilate(work, work, kernel, new cv.Point(-1, -1), 2); },
-      () => { cv.threshold(gray, work, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU); cv.morphologyEx(work, work, cv.MORPH_CLOSE, kernel); },
-      () => { cv.threshold(gray, work, 0, 255, cv.THRESH_BINARY_INV + cv.THRESH_OTSU); cv.morphologyEx(work, work, cv.MORPH_CLOSE, kernel); },
+      { solid: true, run: () => backgroundDifference(cv, src, work) },
+      { solid: false, run: () => { cv.Canny(gray, work, 30, 90); cv.dilate(work, work, kernel, new cv.Point(-1, -1), 2); } },
+      { solid: true, run: () => { cv.threshold(gray, work, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU); cv.morphologyEx(work, work, cv.MORPH_CLOSE, kernel); } },
+      { solid: true, run: () => { cv.threshold(gray, work, 0, 255, cv.THRESH_BINARY_INV + cv.THRESH_OTSU); cv.morphologyEx(work, work, cv.MORPH_CLOSE, kernel); } },
     ];
-    for (const run of attempts) {
+    for (const [method, { solid, run }] of attempts.entries()) {
       run();
       const contours = new cv.MatVector();
       const hierarchy = new cv.Mat();
       cv.findContours(work, contours, hierarchy, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
       for (let i = 0; i < contours.size(); i++) {
         const c = contours.get(i);
-        const area = cv.contourArea(c);
-        if (area < imageArea * 0.15 || area > imageArea * 0.98) { c.delete(); continue; }
+        // Measure the area inside the outline's convex hull: an edge outline with small gaps
+        // (common with pale covers on light tables) has almost no "filled" area of its own.
         const hull = new cv.Mat();
         cv.convexHull(c, hull);
+        const area = cv.contourArea(hull);
+        if (area < imageArea * 0.15 || area > imageArea * 0.98) { hull.delete(); c.delete(); continue; }
         const approx = new cv.Mat();
         const peri = cv.arcLength(hull, true);
         let quad = null;
@@ -125,7 +129,10 @@ export function detectCorners(cv, canvas) {
           const rect = cv.minAreaRect(hull);
           quad = cv.RotatedRect.points(rect).map((p) => ({ x: p.x, y: p.y }));
         }
-        candidates.push({ quad: orderCorners(quad), area, fill: area / Math.max(1, quadArea(quad)) });
+        // Rectangularity: for solid shapes, how much of the quad the shape itself fills (a real
+        // test); for edge outlines only the hull can be measured.
+        const filled = solid ? cv.contourArea(c) : area;
+        candidates.push({ quad: orderCorners(quad), area, fill: filled / Math.max(1, quadArea(quad)), method });
         hull.delete(); approx.delete(); c.delete();
       }
       contours.delete(); hierarchy.delete();
@@ -134,19 +141,70 @@ export function detectCorners(cv, canvas) {
     src.delete(); gray.delete(); work.delete(); kernel.delete();
   }
 
-  // Prefer big, rectangle-like shapes whose sides look like a book (aspect 1:1 … 1:2.2).
+  // Prefer big, rectangle-like shapes whose sides look like a book (aspect 1:1 … 1:2.2),
+  // whose corners are roughly square (a book seen at a slant still has ~90° corners), and that
+  // aren't hugging the photo's own border (that's usually the table or the frame, not the book).
+  const margin = Math.max(small.width, small.height) * 0.012;
+  const onBorder = (p) => p.x < margin || p.y < margin || p.x > small.width - margin || p.y > small.height - margin;
   const scored = candidates
-    .filter((c) => c.fill > 0.85)
+    .filter((c) => c.fill > 0.85 && cornerAnglesOk(c.quad))
     .map((c) => {
       const [tl, tr, br, bl] = c.quad;
       const w = (dist(tl, tr) + dist(bl, br)) / 2, h = (dist(tl, bl) + dist(tr, br)) / 2;
       const aspect = Math.max(w, h) / Math.max(1, Math.min(w, h));
       const bookish = aspect >= 1 && aspect <= 2.2 ? 1 : 0.6;
-      return { ...c, score: (c.area / imageArea) * c.fill * bookish };
+      const borderCorners = c.quad.filter(onBorder).length;
+      const framed = borderCorners >= 2 ? 0.25 : borderCorners === 1 ? 0.7 : 1;
+      // The surface-colour method (0) is the most reliable on a plain surface: prefer its shape
+      // when it's a clean rectangle.
+      const preferred = c.method === 0 && c.fill > 0.93 ? 1.5 : 1;
+      return { ...c, score: (c.area / imageArea) * Math.min(1, c.fill) * bookish * framed * preferred };
     })
     .sort((a, b) => b.score - a.score);
   if (!scored.length) return null;
   return scored[0].quad.map((p) => ({ x: p.x / scale, y: p.y / scale }));
+}
+
+// Mask of "everything that isn't the surface": the photo's border (≈4%) is assumed to be mostly
+// table, so its median colour is the surface colour; pixels clearly different from it (in Lab,
+// where differences match what we see) are the book. Robust to covers with strong inner edges.
+function backgroundDifference(cv, src, out) {
+  const rgb = new cv.Mat();
+  const lab = new cv.Mat();
+  cv.cvtColor(src, rgb, cv.COLOR_RGBA2RGB);
+  cv.GaussianBlur(rgb, rgb, new cv.Size(5, 5), 0);
+  cv.cvtColor(rgb, lab, cv.COLOR_RGB2Lab);
+  const w = lab.cols, h = lab.rows, d = lab.data, b = Math.max(2, Math.round(Math.min(w, h) * 0.04));
+  const samples = [[], [], []];
+  const take = (x, y) => { const i = (y * w + x) * 3; samples[0].push(d[i]); samples[1].push(d[i + 1]); samples[2].push(d[i + 2]); };
+  for (let x = 0; x < w; x += 2) for (let y = 0; y < b; y += 2) { take(x, y); take(x, h - 1 - y); }
+  for (let y = b; y < h - b; y += 2) for (let x = 0; x < b; x += 2) { take(x, y); take(w - 1 - x, y); }
+  const median = (a) => { a.sort((p, q) => p - q); return a[a.length >> 1]; };
+  const bg = samples.map(median);
+  // Distance from the surface colour, scaled to 0–255, then Otsu picks the split.
+  const dist = new cv.Mat(h, w, cv.CV_8UC1);
+  const dd = dist.data;
+  for (let p = 0, i = 0; p < w * h; p++, i += 3) {
+    const dl = d[i] - bg[0], da = d[i + 1] - bg[1], db = d[i + 2] - bg[2];
+    dd[p] = Math.min(255, Math.sqrt(dl * dl * 0.5 + da * da * 2 + db * db * 2) * 2);
+  }
+  cv.threshold(dist, out, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU);
+  const k = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(7, 7));
+  cv.morphologyEx(out, out, cv.MORPH_CLOSE, k);
+  cv.morphologyEx(out, out, cv.MORPH_OPEN, k);
+  rgb.delete(); lab.delete(); dist.delete(); k.delete();
+}
+
+// Every corner between 55° and 125°: rules out slivers and odd shapes that aren't a book.
+function cornerAnglesOk(q) {
+  for (let i = 0; i < 4; i++) {
+    const p = q[i], a = q[(i + 3) % 4], b = q[(i + 1) % 4];
+    const v1 = { x: a.x - p.x, y: a.y - p.y }, v2 = { x: b.x - p.x, y: b.y - p.y };
+    const cos = (v1.x * v2.x + v1.y * v2.y) / (Math.hypot(v1.x, v1.y) * Math.hypot(v2.x, v2.y) || 1);
+    const deg = (Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI;
+    if (deg < 55 || deg > 125) return false;
+  }
+  return true;
 }
 
 function quadArea(q) {
