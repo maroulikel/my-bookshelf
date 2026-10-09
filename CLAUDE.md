@@ -20,3 +20,8 @@ Read docs/PLAN.md before working on any phase. Update its checklist when a phase
 - React + Vite app. Run locally with `npm run dev`. Book data lives in Supabase.
 - The covers in legacy/covers/ named shell-seekers-gr.jpg, the-island-gr.jpg, sleeping-tiger-gr.jpg, schopenhauer-cure-gr.jpg, woman-in-the-library-gr.jpg and blue-bedroom-gr.jpg are photos of my own books (also uploaded to Supabase Storage). Never overwrite or re-download them.
 - This is a personal showcase among friends, not a shop: no prices, carts, ratings or shop-style search/sorting. The only filters are the ones in docs/PLAN.md (friend and category on the Friends tab).
+<!-- design-fleet:entry:start -->
+@VISION.md
+
+VISION.md is the binding design contract for this project when present. It overrides design-taste, the Design Fleet defaults and the existing code's conventions; where it is silent or absent, follow the existing code's conventions, then design-taste, then package rules. Read .claude/rules/_design-fleet-overview.md for Fleet procedures. Follow existing user authorization within host policy.
+<!-- design-fleet:entry:end -->
