@@ -131,7 +131,14 @@ if (adminId) {
   } finally {
     await client.query('rollback');
   }
+  // Phase 4: the AI reading limit lives in ai_reads, which only the Edge Function may touch.
   await as('authenticated', adminId, async () => {
+    const reads = await count('select count(*) as n from public.ai_reads');
+    check(String(reads).startsWith('error'), `cannot read the AI usage log (got ${reads})`);
+    const addRead = await attempt('insert into public.ai_reads (user_id) values ($1)', [adminId]);
+    check(addRead.startsWith('blocked'), `cannot write to the AI usage log: ${addRead}`);
+    const claim = await attempt('select public.claim_ai_read($1)', [adminId]);
+    check(claim.startsWith('blocked'), `cannot call the rate-limit function directly: ${claim}`);
   });
 }
 
