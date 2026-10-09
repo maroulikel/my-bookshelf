@@ -112,6 +112,10 @@ Deno.serve(async (req) => {
     }
   }
 
+  // Which details were found (names only, never the text), to explain a "form instead of approve".
+  const found = (['title', 'author', 'publisher', 'isbn', 'summary'] as const).filter((k) => details[k]);
+  if (details.categories.length) found.push('categories' as never);
+  notes.push(`found: ${found.join(', ') || 'nothing'}`);
   await record('ok', notes.join('; '));
   return json({ status: 'ok', details, sources });
 });
