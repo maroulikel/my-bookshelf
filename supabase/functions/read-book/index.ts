@@ -64,23 +64,31 @@ Deno.serve(async (req) => {
   }
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
-  const { data: allowed, error: limitError } = await admin.rpc('claim_ai_read', { p_user: userData.user.id });
+  const { data: readId, error: limitError } = await admin.rpc('claim_ai_read', { p_user: userData.user.id });
   if (limitError) { console.error('rate limit check failed', limitError.message); return json({ error: 'server_error' }, 500); }
-  if (allowed !== true) return json({ error: 'rate_limited' }, 429);
+  if (!readId) return json({ error: 'rate_limited' }, 429);
+  // How this reading went, kept with the usage row (never the photos), to explain failures.
+  const record = (outcome: string, detail = '') =>
+    admin.from('ai_reads').update({ outcome, detail: detail.slice(0, 500) }).eq('id', readId).then(() => {}, () => {});
 
   const { data: categoryList } = await admin.rpc('allowed_categories');
   const categories: string[] = Array.isArray(categoryList) ? categoryList : [];
 
   let read: (Details & { readable: boolean }) | null;
+  const notes: string[] = [];
   try {
-    read = await readPhotos(apiKey, front, back, categories);
+    read = await readPhotos(apiKey, front, back, categories, notes);
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     console.error('reading failed', message);
+    await record('ai_failed', [...notes, message].join('; '));
     // The AI service's own error message (never includes the key), to help find problems.
     return json({ error: 'ai_failed', detail: message.slice(0, 300) }, 502);
   }
-  if (!read || !read.readable) return json({ status: 'unreadable' });
+  if (!read || !read.readable) {
+    await record('unreadable', [...notes, read ? 'readable=false' : 'no answer'].join('; '));
+    return json({ status: 'unreadable' });
+  }
 
   const details: Details = clean(read, categories);
   const sources = ['photos'];
@@ -102,6 +110,7 @@ Deno.serve(async (req) => {
     }
   }
 
+  await record('ok', notes.join('; '));
   return json({ status: 'ok', details, sources });
 });
 
@@ -151,13 +160,26 @@ function detailsSchema(categories: string[]) {
   };
 }
 
-async function readPhotos(apiKey: string, front: string, back: string, categories: string[]) {
+async function readPhotos(apiKey: string, front: string, back: string, categories: string[], notes: string[]) {
   const image = (data: string) => ({ inline_data: { mime_type: 'image/jpeg', data } });
   const parts: unknown[] = [{ text: 'Front cover:' }, image(front)];
   if (back) parts.push({ text: 'Back cover:' }, image(back));
   else parts.push({ text: 'There is no back cover photo.' });
-  return await gemini(apiKey, READ_PROMPT, parts, detailsSchema(categories)) as (Details & { readable: boolean }) | null;
+  try {
+    return await gemini(apiKey, READ_PROMPT, parts, detailsSchema(categories), notes) as (Details & { readable: boolean }) | null;
+  } catch (e) {
+    // Google may refuse to copy published text word for word ("recitation"). Then read
+    // everything else and leave the summary for the person.
+    if (!(e instanceof BlockedError)) throw e;
+    notes.push(`blocked: ${e.message}; retried without summary`);
+    const withoutSummary = `${READ_PROMPT}\n\nIMPORTANT: do not copy the back-cover text this time: set summary to "".`;
+    const r = await gemini(apiKey, withoutSummary, parts, detailsSchema(categories), notes) as (Details & { readable: boolean }) | null;
+    return r ? { ...r, summary: '' } : r;
+  }
 }
+
+// Google answered but held back the text (e.g. finish reason RECITATION or SAFETY).
+class BlockedError extends Error {}
 
 async function pickCategories(apiKey: string, d: Details, subjects: string[], categories: string[]) {
   const result = await gemini(
@@ -174,7 +196,7 @@ Description: ${d.summary.slice(0, 1500)}` }],
 
 // Calls the Gemini API for a JSON answer in the given shape, going down MODELS when a model is
 // busy (429/503), unavailable (404) or too slow. Other errors (e.g. a bad key) stop right away.
-async function gemini(apiKey: string, system: string, parts: unknown[], schema: unknown) {
+async function gemini(apiKey: string, system: string, parts: unknown[], schema: unknown, notes: string[] = []) {
   const deadline = Date.now() + TOTAL_BUDGET_MS;
   const problems: string[] = [];
   for (const model of MODELS) {
@@ -199,17 +221,27 @@ async function gemini(apiKey: string, system: string, parts: unknown[], schema: 
       }
       if (!res.ok) throw new Error(`Gemini API ${res.status} (${model}): ${(await res.text()).slice(0, 300)}`);
       const data = await res.json();
-      const text = (data.candidates?.[0]?.content?.parts || []).map((p: { text?: string }) => p.text || '').join('');
-      if (!text) return null;
-      try { return JSON.parse(text); } catch { return null; }
+      const candidate = data.candidates?.[0];
+      const text = (candidate?.content?.parts || []).map((p: { text?: string }) => p.text || '').join('');
+      const reason = candidate?.finishReason || data.promptFeedback?.blockReason || '';
+      if (model !== MODELS[0]) notes.push(`answered by ${model}`);
+      if (['RECITATION', 'SAFETY', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'OTHER'].includes(reason) && (!text || reason === 'RECITATION')) {
+        throw new BlockedError(`${model}: ${reason}`);
+      }
+      if (!text) { problems.push(`${model}: empty answer (${reason || 'no reason'})`); continue; }
+      try { return JSON.parse(text); } catch {
+        problems.push(`${model}: unreadable answer (${reason || 'no reason'})`);
+        continue;
+      }
     } catch (e) {
       if (ctrl.signal.aborted) { problems.push(`${model}: too slow`); continue; }
+      if (e instanceof BlockedError) { notes.push(...problems); throw e; }
       throw e;
     } finally {
       clearTimeout(timer);
     }
   }
-  throw new Error(`All models busy: ${problems.join(', ') || 'out of time'}`);
+  throw new Error(`No usable answer: ${problems.join(', ') || 'out of time'}`);
 }
 
 // ---------------------------------------------------------------------------------------------
