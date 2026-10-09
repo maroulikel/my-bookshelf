@@ -4,17 +4,18 @@
 // -> 200 { status: 'ok', details, sources } | 200 { status: 'unreadable' }
 // -> 401/403 not signed in / not a member, 429 rate limited, 4xx/5xx other errors: { error }
 //
-// 1. Claude reads title, author, language, publisher, ISBN and the back-cover summary (word for
+// 1. Gemini (Google's AI, free tier) reads title, author, language, publisher, ISBN and the back-cover summary (word for
 //    word, in the book's language) and picks categories from the app's fixed list.
 // 2. If there's a valid ISBN, Google Books and Open Library fill in what's still missing, for that
 //    exact ISBN only (this edition, not other editions or translations).
 //
-// Secrets (Supabase dashboard > Edge Functions > Secrets): ANTHROPIC_API_KEY, optional CLAUDE_MODEL.
+// Secrets (Supabase dashboard > Edge Functions > Secrets): GEMINI_API_KEY (free from Google AI
+// Studio), optional GEMINI_MODEL.
 // SUPABASE_URL / SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
 
 import { createClient } from 'npm:@supabase/supabase-js@2.117.3';
 
-const MODEL = Deno.env.get('CLAUDE_MODEL') || 'claude-opus-5-5';
+const MODEL = Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash';
 const MAX_IMAGE_CHARS = 4_000_000; // ~3 MB per photo after base64; the app sends far less
 const LOOKUP_TIMEOUT_MS = 5000;
 
@@ -35,7 +36,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
 
-  const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
+  const apiKey = Deno.env.get('GEMINI_API_KEY');
   const url = Deno.env.get('SUPABASE_URL')!;
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -99,7 +100,7 @@ Deno.serve(async (req) => {
 });
 
 // ---------------------------------------------------------------------------------------------
-// Claude
+// Gemini
 
 const READ_PROMPT = `You are given photos of a physical book: the front cover, and usually the back cover.
 Read the details of THIS edition exactly as printed. Never guess or fill in from memory: if something
@@ -123,84 +124,69 @@ is not visible on the photos, leave it empty. Never translate anything.
   back cover or no description.
 - categories: 1 to 3 categories from the allowed list that best describe the book, judging by the
   covers and the description. [] only if there is nothing to go on.
-- readable: false if the photos don't show a book cover at all, otherwise true.`;
+- readable: false if the photos don't show a book cover at all, otherwise true.
+Answer with JSON in the given shape.`;
 
-function detailsTool(categories: string[]) {
+function detailsSchema(categories: string[]) {
   return {
-    name: 'book_details',
-    description: 'Report the details read from the book photos.',
-    input_schema: {
-      type: 'object',
-      properties: {
-        readable: { type: 'boolean' },
-        title: { type: 'string' },
-        author: { type: 'string' },
-        language: { type: 'string', enum: ['el', 'en', 'other'] },
-        publisher: { type: 'string' },
-        isbn: { type: 'string' },
-        summary: { type: 'string' },
-        categories: { type: 'array', items: { type: 'string', enum: categories }, maxItems: 3 },
-      },
-      required: ['readable', 'title', 'author', 'language', 'publisher', 'isbn', 'summary', 'categories'],
+    type: 'OBJECT',
+    properties: {
+      readable: { type: 'BOOLEAN' },
+      title: { type: 'STRING' },
+      author: { type: 'STRING' },
+      language: { type: 'STRING', enum: ['el', 'en', 'other'] },
+      publisher: { type: 'STRING' },
+      isbn: { type: 'STRING' },
+      summary: { type: 'STRING' },
+      categories: { type: 'ARRAY', items: { type: 'STRING', enum: categories }, maxItems: 3 },
     },
+    required: ['readable', 'title', 'author', 'language', 'publisher', 'isbn', 'summary', 'categories'],
   };
 }
 
 async function readPhotos(apiKey: string, front: string, back: string, categories: string[]) {
-  const image = (data: string) => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } });
-  const content: unknown[] = [{ type: 'text', text: 'Front cover:' }, image(front)];
-  if (back) content.push({ type: 'text', text: 'Back cover:' }, image(back));
-  else content.push({ type: 'text', text: 'There is no back cover photo.' });
-  content.push({ type: 'text', text: 'Report the details with the book_details tool.' });
-
-  const result = await claude(apiKey, {
-    system: READ_PROMPT,
-    tools: [detailsTool(categories)],
-    tool_choice: { type: 'tool', name: 'book_details' },
-    messages: [{ role: 'user', content }],
-    max_tokens: 4000,
-  });
-  return result as (Details & { readable: boolean }) | null;
+  const image = (data: string) => ({ inline_data: { mime_type: 'image/jpeg', data } });
+  const parts: unknown[] = [{ text: 'Front cover:' }, image(front)];
+  if (back) parts.push({ text: 'Back cover:' }, image(back));
+  else parts.push({ text: 'There is no back cover photo.' });
+  return await gemini(apiKey, READ_PROMPT, parts, detailsSchema(categories)) as (Details & { readable: boolean }) | null;
 }
 
 async function pickCategories(apiKey: string, d: Details, subjects: string[], categories: string[]) {
-  const result = await claude(apiKey, {
-    system: 'Pick 1 to 3 categories from the allowed list that best describe this book. Use only the information given.',
-    tools: [{
-      name: 'categories',
-      description: 'The chosen categories.',
-      input_schema: {
-        type: 'object',
-        properties: { categories: { type: 'array', items: { type: 'string', enum: categories }, maxItems: 3 } },
-        required: ['categories'],
-      },
-    }],
-    tool_choice: { type: 'tool', name: 'categories' },
-    messages: [{
-      role: 'user',
-      content: `Title: ${d.title}\nAuthor: ${d.author}\nSubjects from book databases: ${subjects.slice(0, 30).join('; ')}\nDescription: ${d.summary.slice(0, 1500)}`,
-    }],
-    max_tokens: 300,
-  }) as { categories?: string[] } | null;
+  const result = await gemini(
+    apiKey,
+    'Pick 1 to 3 categories from the allowed list that best describe this book. Use only the information given.',
+    [{ text: `Title: ${d.title}
+Author: ${d.author}
+Subjects from book databases: ${subjects.slice(0, 30).join('; ')}
+Description: ${d.summary.slice(0, 1500)}` }],
+    { type: 'OBJECT', properties: { categories: { type: 'ARRAY', items: { type: 'STRING', enum: categories }, maxItems: 3 } }, required: ['categories'] },
+  ) as { categories?: string[] } | null;
   return Array.isArray(result?.categories) ? result!.categories : [];
 }
 
-// Calls the Messages API (one retry on overload/rate limit) and returns the forced tool's input.
-async function claude(apiKey: string, payload: Record<string, unknown>) {
+// Calls the Gemini API for a JSON answer in the given shape (one retry on overload/rate limit).
+async function gemini(apiKey: string, system: string, parts: unknown[], schema: unknown) {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
+    const res = await fetch(endpoint, {
       method: 'POST',
-      headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: MODEL, ...payload }),
+      headers: { 'x-goog-api-key': apiKey, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: 'user', parts }],
+        generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: schema },
+      }),
     });
-    if ((res.status === 429 || res.status === 529 || res.status >= 500) && attempt < 1) {
+    if ((res.status === 429 || res.status >= 500) && attempt < 1) {
       await new Promise((r) => setTimeout(r, 1500));
       continue;
     }
-    if (!res.ok) throw new Error(`Claude API ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    if (!res.ok) throw new Error(`Gemini API ${res.status}: ${(await res.text()).slice(0, 300)}`);
     const data = await res.json();
-    const block = (data.content || []).find((b: { type: string }) => b.type === 'tool_use');
-    return block ? block.input : null;
+    const text = (data.candidates?.[0]?.content?.parts || []).map((p: { text?: string }) => p.text || '').join('');
+    if (!text) return null;
+    try { return JSON.parse(text); } catch { return null; }
   }
 }
 
