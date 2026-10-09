@@ -178,10 +178,15 @@ export function detectCorners(cv, canvas) {
   const raw = candidates.filter((c) => c.fill > 0.85 && cornerAnglesOk(c.quad)).map(measure);
   // Shapes are often a few pixels off the real edge (blurred masks, thickened outlines, a faint
   // stretch of edge): nudge each side of the most promising ones onto the edge it follows.
-  const promising = raw
-    .filter((c) => c.method !== LINE_METHOD || (c.minSide >= 0.4 && c.meanSide >= 0.55))
-    .sort((a, b) => b.area * b.meanSide - a.area * a.meanSide)
-    .slice(0, 60);
+  // All shapes from the colour / brightness / outline masks (only a handful, and often just a few
+  // pixels off), plus the 60 best line shapes (there can be hundreds on a floor full of lines).
+  const promising = [
+    ...raw.filter((c) => c.method !== LINE_METHOD),
+    ...raw
+      .filter((c) => c.method === LINE_METHOD && c.minSide >= 0.4 && c.meanSide >= 0.55)
+      .sort((a, b) => b.area * b.meanSide - a.area * a.meanSide)
+      .slice(0, 60),
+  ];
   const reach = Math.max(small.width, small.height) * 0.012;
   const snapped = !narrowMap ? [] : promising
     .map((c) => {
@@ -202,7 +207,9 @@ export function detectCorners(cv, canvas) {
     .filter((c) => c.minSide >= 0.6 && c.meanSide >= 0.75 && c.area >= imageArea * 0.12)
     .map((c) => {
       const contrast = Math.min(...sideContrast(pixels, c.quad));
-      const separated = Math.max(0.15, Math.min(1, contrast / 30));
+      // Clearer sides count more, gradually: a shape whose weakest side barely separates two areas
+      // (a floorboard seam, a line of text) loses to a slightly smaller one with crisp sides.
+      const separated = contrast / (contrast + 25);
       return { ...c, contrast, score: (c.area / imageArea) * c.meanSide ** 2 * separated * c.bookish * c.framed };
     })
     .sort((a, b) => b.score - a.score);
@@ -289,35 +296,47 @@ function lineSupport(map, a, b) {
   return hit / (n + 1);
 }
 
-// For each side: the typical colour difference between just inside and just outside it
-// (median over points along the side, RGB distance averaged per channel, 0…255).
+// For each side: how different the strip just inside it looks from the strip just outside it.
+// Each side is cut into 6 stretches; for each, the average colour of a band inside (about 1–3%
+// of the photo in) is compared with a band outside. Averaging over bands means busy texture
+// (lines of text, wood grain) counts as its overall colour, so a "side" running along a line of
+// text or a floorboard seam, with the same thing on both sides, scores low. Returns the median
+// stretch per side (RGB difference averaged per channel, 0…255).
 function sideContrast(img, q) {
   const { data, width: w, height: h } = img;
   const cx = q.reduce((s, p) => s + p.x, 0) / 4, cy = q.reduce((s, p) => s + p.y, 0) / 4;
-  const off = Math.max(3, Math.min(w, h) * 0.012);
-  const at = (x, y) => {
-    const xi = Math.round(x), yi = Math.round(y);
-    if (xi < 0 || yi < 0 || xi >= w || yi >= h) return null;
-    const i = (yi * w + xi) * 4;
-    return [data[i], data[i + 1], data[i + 2]];
-  };
+  const unit = Math.min(w, h);
+  const offsets = [0.008, 0.016, 0.024, 0.032].map((f) => Math.max(2, unit * f));
   return [0, 1, 2, 3].map((s) => {
     const a = q[s], b = q[(s + 1) % 4];
     const len = dist(a, b) || 1;
     let nx = -(b.y - a.y) / len, ny = (b.x - a.x) / len;
     const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
     if ((cx - mx) * nx + (cy - my) * ny < 0) { nx = -nx; ny = -ny; } // point the normal inwards
-    const diffs = [];
-    for (let k = 0; k <= 20; k++) {
-      const t = 0.15 + (0.7 * k) / 20;
-      const x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t;
-      const pin = at(x + nx * off, y + ny * off), pout = at(x - nx * off, y - ny * off);
-      if (!pin || !pout) continue; // outside the photo: the book reaches the border here
-      diffs.push((Math.abs(pin[0] - pout[0]) + Math.abs(pin[1] - pout[1]) + Math.abs(pin[2] - pout[2])) / 3);
+    const stretches = [];
+    for (let seg = 0; seg < 6; seg++) {
+      const sum = { in: [0, 0, 0, 0], out: [0, 0, 0, 0] };
+      for (let k = 0; k < 8; k++) {
+        const t = 0.1 + (0.8 * (seg * 8 + k + 0.5)) / 48;
+        const x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t;
+        for (const d of offsets) {
+          for (const [side, sign] of [['in', 1], ['out', -1]]) {
+            const xi = Math.round(x + nx * d * sign), yi = Math.round(y + ny * d * sign);
+            if (xi < 0 || yi < 0 || xi >= w || yi >= h) continue;
+            const i = (yi * w + xi) * 4, acc = sum[side];
+            acc[0] += data[i]; acc[1] += data[i + 1]; acc[2] += data[i + 2]; acc[3]++;
+          }
+        }
+      }
+      // Too little outside the photo: the book reaches the border here, so no verdict.
+      if (sum.in[3] < 8 || sum.out[3] < 8) continue;
+      const mean = (acc) => acc.slice(0, 3).map((v) => v / acc[3]);
+      const mi = mean(sum.in), mo = mean(sum.out);
+      stretches.push((Math.abs(mi[0] - mo[0]) + Math.abs(mi[1] - mo[1]) + Math.abs(mi[2] - mo[2])) / 3);
     }
-    if (diffs.length < 5) return 255;
-    diffs.sort((p, r) => p - r);
-    return diffs[diffs.length >> 1];
+    if (stretches.length < 2) return 255;
+    stretches.sort((p, r) => p - r);
+    return stretches[stretches.length >> 1];
   });
 }
 
