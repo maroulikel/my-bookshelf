@@ -337,7 +337,7 @@ dialog.sheet.open .sheet-inner { transform: translateX(0); }
   font: inherit; font-size: 15px; cursor: pointer;
   transition: background .15s var(--ease);
 }
-.back-btn svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.back-btn svg { flex: none; }
 .back-btn:hover { background: var(--surface); }
 .page-body { max-width: 680px; margin: 0 auto; padding: 24px 24px 0; }
 
@@ -348,7 +348,6 @@ dialog.sheet.open .sheet-inner { transform: translateX(0); }
   border: 0; border-radius: 50%; background: transparent; cursor: pointer;
   transition: background .15s var(--ease);
 }
-.close-btn svg { width: 14px; height: 14px; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; fill: none; }
 .close-btn:hover { background: var(--surface); }
 
 @media (min-width: 744px) {

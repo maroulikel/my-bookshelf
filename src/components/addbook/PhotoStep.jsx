@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Delete02Icon } from '@hugeicons/core-free-icons';
 import { useT } from '../../i18n/index.jsx';
 import PhotoExamples from './PhotoExamples.jsx';
 
@@ -47,7 +49,7 @@ export default function PhotoStep({ kind, title, previewUrl, previewAlt, onFile,
             <img src={previewUrl} alt={previewAlt} />
             {onRemove && (
               <button type="button" className="photo-remove" onClick={onRemove} aria-label={t('add.photo.remove')}>
-                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 8.5h6.6l.7-8.5M6.8 7v4M9.2 7v4" /></svg>
+                <HugeiconsIcon icon={Delete02Icon} size={18} strokeWidth={1.6} absoluteStrokeWidth aria-hidden="true" />
               </button>
             )}
           </div>

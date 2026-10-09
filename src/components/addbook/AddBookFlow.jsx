@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Cancel01Icon } from '@hugeicons/core-free-icons';
 import { useT } from '../../i18n/index.jsx';
 import PhotoStep from './PhotoStep.jsx';
 import CropScreen from './CropScreen.jsx';
@@ -168,7 +170,7 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
       <div className="flow">
         <header className="flow-head">
           <button type="button" className="close-btn" aria-label={t('detail.close')} onClick={requestClose} disabled={!!saving}>
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 3.5 9 9m0-9-9 9" /></svg>
+            <HugeiconsIcon icon={Cancel01Icon} size={18} strokeWidth={1.6} absoluteStrokeWidth aria-hidden="true" />
           </button>
           {steps.length > 1 && (
             <ol className="step-dots" aria-label={t('add.stepOf', { n: stepIndex + 1, total: steps.length })}>
