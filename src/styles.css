@@ -298,29 +298,47 @@ main { padding-bottom: 56px; outline: none; }
 .skel-line.short { width: 50%; }
 .skel-text { display: inline-block; min-width: 6em; height: 1em; border-radius: 4px; background: var(--surface); animation: breathe 1.6s ease-in-out infinite; vertical-align: middle; }
 
-/* ---------- Detail sheet / modal ---------- */
+/* ---------- Book page (slides in from the right) ---------- */
 dialog.sheet {
   position: fixed; inset: 0; /* some browsers leave a modal dialog absolute, which puts it off-screen once the page is scrolled */
   padding: 0; border: 0; background: transparent; color: var(--ink);
-  max-width: none; max-height: none; width: 100%; height: 100%;
+  max-width: none; max-height: none; width: 100%; height: 100%; height: 100dvh;
   margin: 0; overflow: hidden;
 }
-dialog.sheet::backdrop { background: rgba(0, 0, 0, .4); opacity: 0; transition: opacity .25s var(--ease); }
+dialog.sheet::backdrop { background: rgba(0, 0, 0, .25); opacity: 0; transition: opacity .3s var(--lift-ease); }
 dialog.sheet.open::backdrop { opacity: 1; }
 
-/* Mobile: bottom sheet */
 .sheet-inner {
-  position: absolute; left: 0; right: 0; bottom: 0;
-  max-height: 92vh; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain;
-  background: #fff; border-radius: 16px 16px 0 0;
-  padding: 8px 24px calc(28px + env(safe-area-inset-bottom));
-  box-shadow: var(--shadow-soft);
-  transform: translateY(100%); transition: transform .25s var(--ease);
+  position: absolute; inset: 0;
+  overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  background: #fff;
+  padding: 0 0 calc(40px + env(safe-area-inset-bottom));
+  box-shadow: -8px 0 24px rgba(0, 0, 0, .12);
+  transform: translateX(100%); transition: transform .3s var(--lift-ease);
+  touch-action: pan-y; /* vertical scrolling stays native; sideways drags are the swipe back */
 }
-dialog.sheet.open .sheet-inner { transform: translateY(0); }
+dialog.sheet.open .sheet-inner { transform: translateX(0); }
 .sheet-inner.dragging { transition: none; }
-.grabber { width: 36px; height: 4px; border-radius: 2px; background: #dddddd; margin: 0 auto 8px; }
 
+/* Top bar with "← Back", stays put while the page scrolls */
+.page-bar {
+  position: sticky; top: 0; z-index: 1;
+  padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+  background: rgba(255, 255, 255, .92); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.back-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 44px; padding: 0 14px 0 8px;
+  border: 0; border-radius: 22px; background: transparent; color: var(--ink);
+  font: inherit; font-size: 15px; cursor: pointer;
+  transition: background .15s var(--ease);
+}
+.back-btn svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.back-btn:hover { background: var(--surface); }
+.page-body { max-width: 680px; margin: 0 auto; padding: 24px 24px 0; }
+
+/* Round × button, still used by the add-a-book flow */
 .close-btn {
   display: grid; place-items: center;
   width: 32px; height: 32px; padding: 0; margin: 0 0 12px -6px;
@@ -330,18 +348,9 @@ dialog.sheet.open .sheet-inner { transform: translateY(0); }
 .close-btn svg { width: 14px; height: 14px; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; fill: none; }
 .close-btn:hover { background: var(--surface); }
 
-/* Desktop: centred modal */
 @media (min-width: 744px) {
-  .sheet-inner {
-    left: 50%; top: 50%; bottom: auto; right: auto;
-    width: min(680px, calc(100vw - 80px)); max-height: calc(100vh - 80px);
-    border-radius: 16px; padding: 16px 32px 32px;
-    transform: translate(-50%, calc(-50% + 12px)); opacity: 0;
-    transition: transform .25s var(--ease), opacity .2s var(--ease);
-  }
-  dialog.sheet.open .sheet-inner { transform: translate(-50%, -50%); opacity: 1; }
-  .grabber { display: none; }
-  .close-btn { margin-bottom: 16px; }
+  .page-bar { padding-left: 24px; padding-right: 24px; }
+  .page-body { padding-top: 40px; }
 }
 
 .d-covers { display: grid; grid-template-columns: repeat(2, minmax(0, 200px)); justify-content: center; gap: 16px; margin: 0 0 24px; }
