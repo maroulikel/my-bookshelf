@@ -298,7 +298,7 @@ main { padding-bottom: 56px; outline: none; }
 .skel-line.short { width: 50%; }
 .skel-text { display: inline-block; min-width: 6em; height: 1em; border-radius: 4px; background: var(--surface); animation: breathe 1.6s ease-in-out infinite; vertical-align: middle; }
 
-/* ---------- Book page (slides in from the right) ---------- */
+/* ---------- Book page (instant on phones, slides in from the right on desktop) ---------- */
 dialog.sheet {
   position: fixed; inset: 0; /* some browsers leave a modal dialog absolute, which puts it off-screen once the page is scrolled */
   padding: 0; border: 0; background: transparent; color: var(--ink);
@@ -319,6 +319,10 @@ dialog.sheet.open::backdrop { opacity: 1; }
 }
 dialog.sheet.open .sheet-inner { transform: translateX(0); }
 .sheet-inner.dragging { transition: none; }
+/* Phones: the page appears and disappears instantly (no slide). A swipe right still follows the finger. */
+@media (max-width: 743px) {
+  .sheet-inner, dialog.sheet::backdrop { transition: none; }
+}
 
 /* Top bar with "← Back", stays put while the page scrolls */
 .page-bar {

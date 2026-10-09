@@ -7,7 +7,7 @@ import ConfirmDialog from './ConfirmDialog.jsx';
 
 const CLOSE_MS = 300;
 
-// Detail view: a full page that slides in from the right (phones and desktop). Back closes it:
+// Detail view: a full page, shown instantly on phones and sliding in from the right on desktop. Back closes it:
 // the ← button, Esc, the browser/phone back gesture (App handles the history entry), or a swipe
 // to the right. `book` set → opens; `book` cleared while open (e.g. browser back) → slides out.
 // onClose is called once the closing animation has finished.
@@ -49,14 +49,15 @@ export default function BookDetail({ book, fromShelf, actions, onClose, returnFo
     closing.current = true;
     dialog.classList.remove('open');
     sheetRef.current.style.transform = '';
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // No animation on phones (the page just appears/disappears) or when motion is reduced.
+    const instant = matchMedia('(prefers-reduced-motion: reduce), (max-width: 743px)').matches;
     setTimeout(() => {
       dialog.close();
       document.body.style.overflow = '';
       closing.current = false;
       returnFocusTo?.current?.focus({ preventScroll: true });
       onClose();
-    }, reduce ? 0 : CLOSE_MS);
+    }, instant ? 0 : CLOSE_MS);
   };
 
   // Swipe right to go back (touch / pen). Vertical swipes still scroll the page.
