@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Book03Icon } from '@hugeicons/core-free-icons';
 import { useT } from '../../i18n/index.jsx';
 
 const isTouchDevice = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -37,7 +39,7 @@ export default function PhotoStep({ title, previewUrl, previewAlt, onFile, skip 
           ? <div className="photo-preview"><img src={previewUrl} alt={previewAlt} /></div>
           : (
             <div className="dropzone-empty" aria-hidden="true">
-              <svg viewBox="0 0 48 48" width="40" height="40"><rect x="10" y="6" width="28" height="36" rx="2" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M14 6v36" stroke="currentColor" strokeWidth="1.6" /></svg>
+              <HugeiconsIcon icon={Book03Icon} size={40} strokeWidth={1.6} absoluteStrokeWidth />
               {!touch && <span>{t('add.photo.dropHere')}</span>}
             </div>
           )}

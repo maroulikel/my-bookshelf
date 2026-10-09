@@ -1,3 +1,5 @@
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Add01Icon } from '@hugeicons/core-free-icons';
 import { useI18n } from '../i18n/index.jsx';
 import { shelfTitle } from '../lib/shelves.js';
 import { TABPANEL_ID } from '../components/Tabs.jsx';
@@ -28,7 +30,7 @@ export default function MyShelfPage({ me, books, error, onOpen, onAdd, highlight
       {/* Phones: a round floating "+" at the bottom right, above the safe area. */}
       {!empty && (
         <button type="button" className="fab" onClick={onAdd} aria-label={t('shelf.addBookFab')}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+          <HugeiconsIcon icon={Add01Icon} size={26} strokeWidth={2.2} absoluteStrokeWidth aria-hidden="true" />
         </button>
       )}
     </main>

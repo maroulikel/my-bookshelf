@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Rotate01Icon } from '@hugeicons/core-free-icons';
 import { useT } from '../../i18n/index.jsx';
 import { loadOpenCV } from '../../lib/opencv.js';
 import {
@@ -230,7 +232,7 @@ export default function CropScreen({ file, onCancel, onDone }) {
           <figcaption>{t('add.crop.preview')}</figcaption>
         </figure>
         <div className="crop-actions">
-          <button type="button" className="btn-pill" onClick={rotate} disabled={status === 'working'}>↻ {t('add.crop.rotate')}</button>
+          <button type="button" className="btn-pill" onClick={rotate} disabled={status === 'working'}><HugeiconsIcon icon={Rotate01Icon} size={16} strokeWidth={1.6} absoluteStrokeWidth aria-hidden="true" />{t('add.crop.rotate')}</button>
           <button type="button" className="btn-pill" onClick={reset} disabled={status === 'working'}>{t('add.crop.reset')}</button>
           <button type="button" className="btn-pill btn-primary" onClick={useThis} disabled={status === 'working'}>
             {status === 'working' ? t('add.crop.working') : t('add.crop.useThis')}

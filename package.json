@@ -16,6 +16,8 @@
     "remove:test-friends": "node scripts/remove-test-friends.js"
   },
   "dependencies": {
+    "@hugeicons/core-free-icons": "^4.3.5",
+    "@hugeicons/react": "^1.1.10",
     "@supabase/supabase-js": "^2.117.3",
     "@techstark/opencv-js": "4.12.0-release.1",
     "@tesseract.js-data/ell": "1.0.0",
