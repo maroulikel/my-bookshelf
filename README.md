@@ -2,6 +2,8 @@
 
 A small, invite-only app where friends each have their own bookshelf. Built with React + Vite; books, accounts and cover images live in Supabase. See [docs/PLAN.md](docs/PLAN.md) for the full plan and phases.
 
+**Live:** <https://my-bookshelf-bice-ten.vercel.app>
+
 ## Install and run
 
 You need [Node.js](https://nodejs.org) (LTS).
@@ -34,6 +36,15 @@ Copy `.env.example` to `.env` and fill it in from the Supabase dashboard. `.env`
 | `npm run check:rls` | Checks, against the real database, that non-members can't read anything. Add an email to also check that account: `npm run check:rls -- someone@gmail.com` |
 | `npm run seed:test-friends -- --yes` | Dev only: adds two fake members (Test Friend A and B) with a few books, to try out the Friends tab. Without `--yes` it only shows what it would do |
 | `npm run remove:test-friends -- --yes` | Deletes those fake members completely (accounts, profiles, books, cover files) |
+
+## Hosting (Vercel)
+
+The app is hosted on Vercel, connected to the GitHub repo:
+
+- Every push to `main` updates the live site.
+- Every pull request gets its own preview link, to try the change before merging. Google sign-in works there too.
+- Vercel only has the two public `VITE_SUPABASE_...` values. Secret keys never go in Vercel.
+- `vercel.json` sends every path to `index.html`, so links like `/friends` work.
 
 ## Languages
 
