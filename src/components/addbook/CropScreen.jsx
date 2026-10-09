@@ -6,6 +6,8 @@ import {
 } from '../../lib/imageProcessing.js';
 
 const DISPLAY_MAX = 1100; // the photo shown on screen (and used for the live preview)
+const HIT_PX = 22;        // tap area radius in screen pixels: a 44x44 target
+const DOT_PX = 11;        // visible handle radius in screen pixels
 
 // Straighten & crop: shows the photo with 4 draggable corners and a live flattened preview.
 // onDone(flatCanvas) gets the full-resolution, flattened, lightly enhanced result.
@@ -18,7 +20,17 @@ export default function CropScreen({ file, onCancel, onDone }) {
   const cvRef = useRef(null);
   const previewRef = useRef(null);
   const svgRef = useRef(null);
-  const dragging = useRef(null);
+  const dragging = useRef(null);                    // { index, dx, dy } while a corner is being dragged
+  const [boxWidth, setBoxWidth] = useState(0);      // rendered photo width in screen pixels
+
+  // Track the photo's on-screen size so handles can be sized and placed in screen pixels.
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setBoxWidth(el.getBoundingClientRect().width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [status]);
 
   // Load OpenCV + the photo, then detect the corners.
   useEffect(() => {
@@ -73,15 +85,23 @@ export default function CropScreen({ file, onCancel, onDone }) {
   };
   const onPointerDown = (i) => (e) => {
     e.preventDefault();
-    dragging.current = i;
+    // Remember where on the handle the finger landed, so the corner moves with it (the handle may
+    // sit a little inside the photo from the corner it controls).
+    const p = toPhoto(e);
+    const c = state.corners[i];
+    dragging.current = { index: i, dx: p.x - c.x, dy: p.y - c.y };
     // Keep receiving moves even if the finger slides off the handle (best effort).
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not capturable: moves still reach the svg */ }
   };
   const onPointerMove = (e) => {
-    const index = dragging.current; // read now: the update below runs later, maybe after release
-    if (index == null) return;
-    const p = toPhoto(e);
-    setState((s) => ({ ...s, corners: s.corners.map((c, k) => (k === index ? p : c)) }));
+    const drag = dragging.current; // read now: the update below runs later, maybe after release
+    if (drag == null) return;
+    const f = toPhoto(e);
+    const p = {
+      x: Math.min(state.source.width, Math.max(0, f.x - drag.dx)),
+      y: Math.min(state.source.height, Math.max(0, f.y - drag.dy)),
+    };
+    setState((s) => ({ ...s, corners: s.corners.map((c, k) => (k === drag.index ? p : c)) }));
   };
   const onPointerUp = () => { dragging.current = null; };
   // Keyboard: arrow keys nudge a focused corner.
@@ -90,7 +110,9 @@ export default function CropScreen({ file, onCancel, onDone }) {
     const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
     if (!d) return;
     e.preventDefault();
-    setState((s) => ({ ...s, corners: s.corners.map((c, k) => (k === i ? { x: c.x + d[0], y: c.y + d[1] } : c)) }));
+    const clampX = (x) => Math.min(state.source.width, Math.max(0, x));
+    const clampY = (y) => Math.min(state.source.height, Math.max(0, y));
+    setState((s) => ({ ...s, corners: s.corners.map((c, k) => (k === i ? { x: clampX(c.x + d[0]), y: clampY(c.y + d[1]) } : c)) }));
   };
 
   const rotate = () => {
@@ -116,7 +138,18 @@ export default function CropScreen({ file, onCancel, onDone }) {
   };
 
   const points = useMemo(() => state?.corners.map((p) => `${p.x},${p.y}`).join(' '), [state]);
-  const handleR = state ? Math.max(state.source.width, state.source.height) * 0.028 : 0;
+  // Screen pixels -> photo units. Handles are drawn at a fixed screen size and always kept fully
+  // inside the photo (tap area included), even when the book's corner is right at its edge.
+  const unit = state && boxWidth ? state.source.width / boxWidth : (state ? Math.max(state.source.width, state.source.height) / 360 : 1);
+  const hitR = HIT_PX * unit;
+  const dotR = DOT_PX * unit;
+  const handleAt = (p) => {
+    const inset = Math.min(hitR, state.source.width / 2, state.source.height / 2);
+    return {
+      x: Math.min(state.source.width - inset, Math.max(inset, p.x)),
+      y: Math.min(state.source.height - inset, Math.max(inset, p.y)),
+    };
+  };
   const cornerNames = [t('add.crop.tl'), t('add.crop.tr'), t('add.crop.br'), t('add.crop.bl')];
 
   if (status === 'loading') {
@@ -153,22 +186,25 @@ export default function CropScreen({ file, onCancel, onDone }) {
             onPointerCancel={onPointerUp}
           >
             <polygon points={points} className="crop-shape" />
-            {state.corners.map((p, i) => (
-              <g key={i}>
-                {/* Big invisible touch target, small visible dot */}
-                <circle
-                  cx={p.x} cy={p.y} r={handleR * 2.2}
-                  className="crop-hit"
-                  tabIndex={0}
-                  role="slider"
-                  aria-label={cornerNames[i]}
-                  aria-valuetext={`${Math.round(p.x)}, ${Math.round(p.y)}`}
-                  onPointerDown={onPointerDown(i)}
-                  onKeyDown={onKeyDown(i)}
-                />
-                <circle cx={p.x} cy={p.y} r={handleR} className="crop-handle" />
-              </g>
-            ))}
+            {state.corners.map((p, i) => {
+              const h = handleAt(p);
+              return (
+                <g key={i}>
+                  {/* 44x44px invisible touch target, smaller visible dot, both inside the photo */}
+                  <circle
+                    cx={h.x} cy={h.y} r={hitR}
+                    className="crop-hit"
+                    tabIndex={0}
+                    role="slider"
+                    aria-label={cornerNames[i]}
+                    aria-valuetext={`${Math.round(p.x)}, ${Math.round(p.y)}`}
+                    onPointerDown={onPointerDown(i)}
+                    onKeyDown={onKeyDown(i)}
+                    />
+                  <circle cx={h.x} cy={h.y} r={dotR} className="crop-handle" />
+                </g>
+              );
+            })}
           </svg>
         </div>
       </div>
