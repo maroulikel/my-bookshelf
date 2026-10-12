@@ -127,6 +127,7 @@ h1, .subtitle, .t-title, .d-title, .ph .ph-t, .shelf-heading {
 }
 .t-title, .d-title { text-wrap: balance; } /* avoid a lone word on the second line */
 h1 { margin: 0; font-size: 36px; }
+.shelf-title { font-size: 26px; } /* your shelf's title: the section-title size */
 .subtitle { margin: 6px 0 0; font-size: 16px; color: var(--muted); }
 /* Small text button (sign out) */
 .link-btn {
@@ -202,7 +203,8 @@ h1 { margin: 0; font-size: 36px; }
 .reading-glass { animation: glassGlide 1.6s ease-in-out infinite alternate; }
 @keyframes glassGlide { from { transform: translate(-22px, 6px); } to { transform: translate(22px, -6px); } }
 @media (prefers-reduced-motion: reduce) { .reading-glass { animation: none; } }
-/* Every button, chip, dropdown and field is 44px tall (only the friend-name tag on cards is smaller). */
+/* Every button, chip, dropdown and field is 44px tall. Exceptions: the friend-name tag on cards
+   (smaller) and the floating "+" on phones (56px, round). */
 .btn-pill {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 44px; padding: 0 18px; border-radius: var(--radius); cursor: pointer;
