@@ -112,7 +112,7 @@ export default function BookDetail({ book, fromShelf, actions, onClose, returnFo
       aria-labelledby="detail-title"
       onCancel={(e) => { e.preventDefault(); close(); }} // Esc
     >
-      <div className="sheet-inner" ref={sheetRef}>
+      <div className={`sheet-inner${b && actions ? ' has-actions' : ''}`} ref={sheetRef}>
         <header className="page-bar">
           <Button variant="back" icon={ArrowLeft01Icon} iconSize={20} iconStroke={1.8} onClick={close} autoFocus>
             {t('detail.backToShelf')}
@@ -144,18 +144,26 @@ export default function BookDetail({ book, fromShelf, actions, onClose, returnFo
                 <p className="d-desc" lang={b.summary_language || undefined}>{b.summary}</p>
               </>
             )}
-            {actions && (
+            {/* An older book without a back cover photo: add it here (Edit and Delete are in the bar). */}
+            {actions && !b.back_path && (
               <>
                 <hr />
                 <div className="d-actions">
-                  <Button onClick={() => actions.onEdit(b)}>{t('actions.edit')}</Button>
-                  {!b.back_path && <Button onClick={() => actions.onAddBack(b)}>{t('actions.addBack')}</Button>}
-                  <Button variant="danger-quiet" onClick={() => { setDeleteError(null); setConfirmDelete(true); }}>{t('actions.delete')}</Button>
+                  <Button onClick={() => actions.onAddBack(b)}>{t('actions.addBack')}</Button>
                 </div>
-                {deleteError && <p className="flow-error" role="alert">{t('actions.deleteError', { message: deleteError })}</p>}
               </>
             )}
           </div>
+        )}
+        {/* Your own book: Edit | Delete stay at the bottom of the screen, half the width each. */}
+        {b && actions && (
+          <footer className="page-actions">
+            {deleteError && <p className="flow-error" role="alert">{t('actions.deleteError', { message: deleteError })}</p>}
+            <div className="page-actions-row">
+              <Button onClick={() => actions.onEdit(b)}>{t('actions.edit')}</Button>
+              <Button variant="danger-quiet" onClick={() => { setDeleteError(null); setConfirmDelete(true); }}>{t('actions.delete')}</Button>
+            </div>
+          </footer>
         )}
         <ConfirmDialog
           open={confirmDelete}
