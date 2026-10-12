@@ -1,5 +1,3 @@
-import { HugeiconsIcon } from '@hugeicons/react';
-import { UserIcon } from '@hugeicons/core-free-icons';
 import Cover from './Cover.jsx';
 import { useT } from '../i18n/index.jsx';
 import { categoryLabel } from '../i18n/categories.js';
@@ -20,10 +18,7 @@ export default function BookCard({ book, eager, onOpen, highlight, owner }) {
       {book.author && <p className="meta">{book.author}</p>}
       {book.categories.length > 0 && <p className="cats">{book.categories.map((c) => categoryLabel(t, c)).join(' · ')}</p>}
       {owner && (
-        <p className="owner">
-          <HugeiconsIcon icon={UserIcon} size={14} strokeWidth={1.6} aria-hidden="true" />
-          <span><span className="visually-hidden">{t('friends.ownerLabel')} </span>{owner}</span>
-        </p>
+        <p className="owner-wrap"><span className="owner"><span className="visually-hidden">{t('friends.ownerLabel')} </span>{owner}</span></p>
       )}
     </li>
   );

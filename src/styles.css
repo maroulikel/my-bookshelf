@@ -277,9 +277,9 @@ main { padding-bottom: 56px; outline: none; }
 }
 .meta { margin: 4px 0 0; font-size: 14px; line-height: 1.35; color: #707070; }
 .cats { margin: 2px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
-/* Whose book it is (Friends tab) */
-.owner { display: flex; align-items: center; gap: 4px; margin: 6px 0 0; font-size: 13px; line-height: 1.45; font-weight: 500; color: var(--ink); }
-.owner svg { flex: none; color: var(--muted); }
+/* Whose book it is (Friends tab): a quiet tag at the bottom of the card */
+.owner-wrap { margin: 8px 0 0; }
+.owner { display: inline-block; max-width: 100%; padding: 2px 8px; border-radius: var(--radius); background: var(--surface); font-size: 13px; line-height: 1.4; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
 
 /* Placeholder cover (when an image is missing) */
 .ph {
