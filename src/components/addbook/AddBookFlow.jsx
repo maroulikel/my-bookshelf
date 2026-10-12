@@ -71,7 +71,7 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
   // As soon as the photos are done (front taken, back taken or skipped), read the details in the
   // background, so they're usually ready by the time "When did you read it?" is answered.
   useEffect(() => {
-    const backDone = !!photos.back || backSkipped || stepIndex >= 2;
+    const backDone = !!photos.back || stepIndex >= 2;
     if (mode !== 'add' || !photos.front || !backDone) return;
     const key = { front: photos.front, back: photos.back };
     if (readFor.current && readFor.current.front === key.front && readFor.current.back === key.back) return;
@@ -95,7 +95,7 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
       if (!complete) setDetailsView('form');
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, stepIndex, photos.front, photos.back, backSkipped]);
+  }, [mode, stepIndex, photos.front, photos.back]);
 
   const requestClose = () => {
     if (saving) return;
