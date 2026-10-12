@@ -5,11 +5,10 @@
   "auth": {
     "tagline": "Every book we've read, shared with friends.",
     "continueWithGoogle": "Continue with Google",
-    "inviteOnly": "This bookshelf is invite only. Ask Maria for an invite.",
+    "inviteOnly": "You can only join this bookshelf with an invite. Ask a friend who’s already in for one.",
     "signedInAs": "Signed in as {email}",
     "signOut": "Sign out",
-    "missingConfig": "The app is missing its settings. Copy .env.example to .env, fill it in and restart npm run dev.",
-    "inviteOnlyAsk": "You can only join this bookshelf with an invite. Ask {name} for one."
+    "missingConfig": "The app is missing its settings. Copy .env.example to .env, fill it in and restart npm run dev."
   },
   "menu": {
     "account": "Account menu",
@@ -241,12 +240,8 @@
       "expired": "Expired",
       "revoked": "Revoked"
     },
-    "revoke": "Revoke invite",
-    "revokeTitle": "Revoke this invite?",
-    "revokeText": "The link will stop working.",
     "keep": "Back",
-    "revoked": "Invite revoked",
-    "tooMany": "You already have 20 pending invites. Revoke one to make a new one.",
+    "tooMany": "You already have 20 pending invites. You can make a new one once one is used or expires.",
     "error": "Something went wrong: {message}. Please try again."
   },
   "members": {

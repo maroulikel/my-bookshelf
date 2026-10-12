@@ -6,11 +6,11 @@ import AvatarMenu from './AvatarMenu.jsx';
 import Tabs from './Tabs.jsx';
 
 // App header (name left, avatar right) with the two main tabs underneath (only on the shelves;
-// pages like the profile or invites have no tabs). The avatar menu has My profile for everyone
-// and Invite friends for admins.
+// pages like the profile or invites have no tabs). The avatar menu has My profile and Invite
+// friends.
 // Desktop: header and tabs both stay at the top. Phones: the header scrolls away and the
 // tabs become a sticky, full-width segmented control. A thin border appears once scrolled.
-export default function TopBar({ user, isAdmin, showTabs = true, onSignOut }) {
+export default function TopBar({ user, showTabs = true, onSignOut }) {
   const t = useT();
   const navigate = useNavigate();
   const [scrolled, setScrolled] = useState(false);
@@ -23,7 +23,7 @@ export default function TopBar({ user, isAdmin, showTabs = true, onSignOut }) {
 
   const items = [
     { key: 'profile', label: t('menu.profile'), onSelect: () => navigate('/profile') },
-    ...(isAdmin ? [{ key: 'invites', label: t('menu.invites'), onSelect: () => navigate('/invites') }] : []),
+    { key: 'invites', label: t('menu.invites'), onSelect: () => navigate('/invites') },
   ];
 
   return (

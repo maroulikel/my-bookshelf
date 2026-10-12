@@ -41,11 +41,6 @@ export async function redeemInvite(token) {
   return data;
 }
 
-export async function adminName() {
-  const { data } = await supabase.rpc('admin_name');
-  return data || '';
-}
-
 // ----- Admin -----
 
 export async function createInvite(note) {
@@ -55,11 +50,6 @@ export async function createInvite(note) {
     throw error;
   }
   return Array.isArray(data) ? data[0] : data; // { token, expires_at }
-}
-
-export async function revokeInvite(token) {
-  const { error } = await supabase.rpc('revoke_invite', { p_token: token });
-  if (error) throw error;
 }
 
 // Newest first, each with its status: 'pending' | 'used' | 'expired' | 'revoked'.

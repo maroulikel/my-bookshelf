@@ -5,15 +5,15 @@ import Button from '../components/Button.jsx';
 import Field, { Checkbox } from '../components/Field.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import {
-  createInvite, revokeInvite, listInvites, listMembers, removeMember, inviteUrl,
+  createInvite, listInvites, listMembers, removeMember, inviteUrl,
 } from '../lib/invites.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 // remove-member error codes with their own message (members.errors.*)
 const REMOVE_ERRORS = ['not_signed_in', 'not_allowed', 'cannot_remove_self', 'not_a_member'];
 
-// "/invites" (admins only; the database refuses everyone else too): make an invite link and send
-// it, see your invites and their status, and the list of members (with removing someone).
+// "/invites" (every member): make an invite link and send it, and see your invitations and their
+// status. Admins also see the members, with removing someone (the database checks admin itself).
 export default function InvitesPage({ me, profiles, onToast, onMembersChanged }) {
   const { t, lang } = useI18n();
   const [note, setNote] = useState('');
@@ -25,20 +25,19 @@ export default function InvitesPage({ me, profiles, onToast, onMembersChanged })
   const errorRef = useRef(null);
   // An error from a button further down (e.g. Remove) still shows where it can be seen.
   useEffect(() => { if (error) errorRef.current?.scrollIntoView({ block: 'nearest' }); }, [error]);
-  const [revoking, setRevoking] = useState(null);    // token being confirmed
   const [removing, setRemoving] = useState(null);    // member being confirmed
   const [deleteBooks, setDeleteBooks] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const [inv, mem] = await Promise.all([listInvites(), listMembers()]);
+      const [inv, mem] = await Promise.all([listInvites(), me.is_admin ? listMembers() : null]);
       setInvites(inv);
       setMembers(mem);
     } catch (e) {
       setError(t('invites.error', { message: e.message || String(e) }));
     }
-  }, [t]);
+  }, [t, me.is_admin]);
   useEffect(() => { load(); }, [load]);
 
   const date = (iso) => new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso));
@@ -58,22 +57,6 @@ export default function InvitesPage({ me, profiles, onToast, onMembersChanged })
       setError(err.message === 'too_many_pending' ? t('invites.tooMany') : t('invites.error', { message: err.message || String(err) }));
     } finally {
       setCreating(false);
-    }
-  };
-
-  const confirmRevoke = async () => {
-    setBusy(true);
-    try {
-      await revokeInvite(revoking);
-      if (fresh?.token === revoking) setFresh(null);
-      setRevoking(null);
-      onToast(t('invites.revoked'));
-      await load();
-    } catch (err) {
-      setRevoking(null);
-      setError(t('invites.error', { message: err.message || String(err) }));
-    } finally {
-      setBusy(false);
     }
   };
 
@@ -145,7 +128,6 @@ export default function InvitesPage({ me, profiles, onToast, onMembersChanged })
               {inv.status === 'pending' && (
                 <div className="row-actions">
                   <ShareButtons token={inv.token} compact />
-                  <Button variant="link" onClick={() => setRevoking(inv.token)}>{t('invites.revoke')}</Button>
                 </div>
               )}
             </li>
@@ -153,6 +135,7 @@ export default function InvitesPage({ me, profiles, onToast, onMembersChanged })
         </ul>
       </section>
 
+      {me.is_admin && (
       <section className="invites-section">
         <h2 className="shelf-heading">{t('members.title')}</h2>
         <ul className="row-list">
@@ -175,18 +158,8 @@ export default function InvitesPage({ me, profiles, onToast, onMembersChanged })
           ))}
         </ul>
       </section>
+      )}
 
-      <ConfirmDialog
-        open={!!revoking}
-        title={t('invites.revokeTitle')}
-        message={t('invites.revokeText')}
-        confirmLabel={t('invites.revoke')}
-        cancelLabel={t('invites.keep')}
-        danger
-        busy={busy}
-        onConfirm={confirmRevoke}
-        onCancel={() => setRevoking(null)}
-      />
       <ConfirmDialog
         open={!!removing}
         title={removing ? t('members.removeTitle', { name: removing.display_name || removing.email }) : ''}

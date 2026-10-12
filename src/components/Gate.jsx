@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Button from './Button.jsx';
 import ProfileForm from './ProfileForm.jsx';
 import { APP_NAME, APP_NAME_AFTER_SE } from '../config.js';
-import { adminName, inviteInfo, redeemInvite } from '../lib/invites.js';
+import { inviteInfo, redeemInvite } from '../lib/invites.js';
 
 const GoogleLogo = () => (
   <svg viewBox="0 0 48 48" aria-hidden="true" width="18" height="18">
@@ -39,13 +39,10 @@ export function SignIn({ onSignIn, busy, error }) {
 
 export function InviteOnly({ email, onSignOut }) {
   const t = useT();
-  // "Ask {admin} for one", with the admin's own name from the database.
-  const [admin, setAdmin] = useState('');
-  useEffect(() => { adminName().then(setAdmin, () => {}); }, []);
   return (
     <GateLayout>
       <h1>{APP_NAME}</h1>
-      <p className="gate-text">{admin ? t('auth.inviteOnlyAsk', { name: admin }) : t('auth.inviteOnly')}</p>
+      <p className="gate-text">{t('auth.inviteOnly')}</p>
       {email && <p className="gate-note">{t('auth.signedInAs', { email })}</p>}
       <Button variant="link" onClick={onSignOut}>{t('auth.signOut')}</Button>
     </GateLayout>

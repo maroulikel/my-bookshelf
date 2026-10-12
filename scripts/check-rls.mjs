@@ -176,12 +176,15 @@ if (adminId) {
     check(typeof token === 'string' && /^[A-Za-z0-9_-]{43}$/.test(token), `admin can create an invite (43-character URL-safe token)`);
     check(Number(await value('select count(*) from public.invites')) >= 1, 'admin can read invites');
 
-    // A non-admin member can't do any of it.
+    // Any member can invite and sees only their own invitations; managing members is admin-only.
     await become('authenticated', memberId);
-    check(String(await value(`select token from public.create_invite('x')`)).startsWith('blocked'), 'member (not admin) cannot create invites');
-    check(String(await value('select public.revoke_invite($1)', [token])).startsWith('blocked'), 'member (not admin) cannot revoke invites');
+    const memberToken = await value(`select token from public.create_invite('x')`);
+    check(/^[A-Za-z0-9_-]{43}$/.test(String(memberToken)), 'member (not admin) can create an invite');
+    check(Number(await value('select count(*) from public.invites')) === 1, "member sees only their own invites");
+    check(Number(await value('select count(*) from public.invites where token = $1', [token])) === 0, "member cannot read someone else's invite");
+    check(String(await value('select public.revoke_invite($1)', [token])).startsWith('blocked'), 'nobody can revoke invites (no such function)');
+    check(String(await value(`insert into public.invites (created_by) values ($1) returning token`, [memberId])).startsWith('blocked'), 'member cannot write invites directly');
     check(String(await value('select count(*) from public.list_members()')).startsWith('blocked'), 'member (not admin) cannot list members');
-    check(Number(await value('select count(*) from public.invites')) === 0, 'member (not admin) cannot read invites');
     check(String(await value('insert into public.members (user_id) values ($1) returning user_id', [newB])).startsWith('blocked'), 'member (not admin) cannot add members directly');
     check(String(await value('delete from public.members where user_id = $1 returning user_id', [adminId])).startsWith('blocked') || (await value('select count(*) from public.members where user_id = $1', [adminId])) === '1', 'member (not admin) cannot remove members directly');
 
@@ -208,15 +211,13 @@ if (adminId) {
 
     // Already a member: let in, invite not used up.
     await become('authenticated', adminId);
+    check(Number(await value('select count(*) from public.invites where token = $1', [memberToken])) === 0, "admin doesn't see other members' invites either");
     const token2 = await value(`select token from public.create_invite(null)`);
     check(await value('select public.redeem_invite($1)', [token2]) === 'already_member', 'a member opening a link is just let in');
     check(await value('select used_at from public.invites where token = $1', [token2]) === null, '…and the link is not used up');
     check(await value('select used_by::text from public.invites where token = $1', [token]) === newA, 'the used link shows who used it');
 
-    // Revoked and expired links.
-    check(await value('select public.revoke_invite($1)', [token2]) === true, 'admin can revoke a pending link');
-    await become('authenticated', newB);
-    check(await value('select public.redeem_invite($1)', [token2]) === 'revoked', 'a revoked link cannot be used');
+    // Expired links.
     await become('postgres');
     const token3 = await value(`insert into public.invites (created_by, expires_at) values ($1, now() - interval '1 minute') returning token`, [adminId]);
     await become('authenticated', newB);
