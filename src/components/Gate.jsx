@@ -1,5 +1,6 @@
 // Full-page screens shown before the bookshelf: signed out, and signed in without an invite.
 import { useT } from '../i18n/index.jsx';
+import Button from './Button.jsx';
 
 const GoogleLogo = () => (
   <svg viewBox="0 0 48 48" aria-hidden="true" width="18" height="18">
@@ -24,9 +25,9 @@ export function SignIn({ onSignIn, busy, error }) {
     <GateLayout>
       <h1>{t('app.name')}</h1>
       <p className="subtitle">{t('auth.tagline')}</p>
-      <button type="button" className="btn-google" onClick={onSignIn} disabled={busy}>
+      <Button variant="google" onClick={onSignIn} disabled={busy}>
         <GoogleLogo /> {t('auth.continueWithGoogle')}
-      </button>
+      </Button>
       {error && <p className="gate-note" role="alert">{error}</p>}
     </GateLayout>
   );
@@ -39,7 +40,7 @@ export function InviteOnly({ email, onSignOut }) {
       <h1>{t('app.name')}</h1>
       <p className="gate-text">{t('auth.inviteOnly')}</p>
       {email && <p className="gate-note">{t('auth.signedInAs', { email })}</p>}
-      <button type="button" className="link-btn" onClick={onSignOut}>{t('auth.signOut')}</button>
+      <Button variant="link" onClick={onSignOut}>{t('auth.signOut')}</Button>
     </GateLayout>
   );
 }
@@ -53,7 +54,7 @@ export function LoadError({ message, onSignOut }) {
     <GateLayout>
       <h1>{t('app.name')}</h1>
       <p className="gate-text" role="alert">{t('books.loadError', { message })}</p>
-      <button type="button" className="link-btn" onClick={onSignOut}>{t('auth.signOut')}</button>
+      <Button variant="link" onClick={onSignOut}>{t('auth.signOut')}</Button>
     </GateLayout>
   );
 }

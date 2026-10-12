@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import Button from './Button.jsx';
 
 // A small "Are you sure?" dialog in the app's style. Opens when `open` is true.
 export default function ConfirmDialog({ open, title, message, confirmLabel, cancelLabel, danger, busy, onConfirm, onCancel }) {
@@ -20,8 +21,8 @@ export default function ConfirmDialog({ open, title, message, confirmLabel, canc
         <h2 id="confirm-title" className="confirm-title">{title}</h2>
         {message && <p className="confirm-text">{message}</p>}
         <div className="confirm-actions">
-          <button type="button" className="btn-pill" onClick={onCancel} disabled={busy} autoFocus>{cancelLabel}</button>
-          <button type="button" className={`btn-pill ${danger ? 'btn-danger' : 'btn-primary'}`} onClick={onConfirm} disabled={busy}>{confirmLabel}</button>
+          <Button onClick={onCancel} disabled={busy} autoFocus>{cancelLabel}</Button>
+          <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} disabled={busy}>{confirmLabel}</Button>
         </div>
       </div>
     </dialog>

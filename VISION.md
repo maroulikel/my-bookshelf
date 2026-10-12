@@ -76,5 +76,5 @@ North star: an invite-only circle of friends who browse each other's bookshelves
 <!-- qd:components -->
 | Component | Canonical file | Required states | Anatomy | Variants |
 |---|---|---|---|---|
-| Button | src/styles.css | default, hover, focus-visible, disabled | `.btn-pill` pill with a text label, optional inline SVG | pill, primary, danger, danger-quiet, link, fab, back, close, Google sign-in |
+| Button | src/components/Button.jsx | default, hover, focus-visible, disabled | `<Button variant icon>`: a native button with the variant's class (styles in src/styles.css, src/addbook.css), optional Hugeicons icon, text label | pill, primary, danger, danger-quiet, link, fab, back, close, Google sign-in |
 | Input | src/addbook.css | default, focus-visible, error | `.field` with label, optional hint, control, `.field-error` message | text, textarea, select pill |

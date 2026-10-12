@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowLeft01Icon, Cancel01Icon } from '@hugeicons/core-free-icons';
+import Button from '../Button.jsx';
 import { useT } from '../../i18n/index.jsx';
 import PhotoStep from './PhotoStep.jsx';
 import CropScreen from './CropScreen.jsx';
@@ -176,16 +176,12 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
         {cropping ? (
           // The crop page is its own page: back arrow and its own title, no step dots.
           <header className="flow-head is-page">
-            <button type="button" className="close-btn" aria-label={t('add.back')} onClick={() => setCropping(null)} disabled={cropStatus === 'working'}>
-              <HugeiconsIcon icon={ArrowLeft01Icon} size={20} strokeWidth={1.8} absoluteStrokeWidth aria-hidden="true" />
-            </button>
+            <Button variant="close" icon={ArrowLeft01Icon} iconSize={20} iconStroke={1.8} aria-label={t('add.back')} onClick={() => setCropping(null)} disabled={cropStatus === 'working'} />
             <span className="flow-head-page-title">{t('add.crop.title')}</span>
           </header>
         ) : (
         <header className="flow-head">
-          <button type="button" className="close-btn" aria-label={t('detail.close')} onClick={requestClose} disabled={!!saving}>
-            <HugeiconsIcon icon={Cancel01Icon} size={18} strokeWidth={1.6} absoluteStrokeWidth aria-hidden="true" />
-          </button>
+          <Button variant="close" icon={Cancel01Icon} iconSize={18} aria-label={t('detail.close')} onClick={requestClose} disabled={!!saving} />
           {steps.length > 1 && (
             <ol className="step-dots" aria-label={t('add.stepOf', { n: stepIndex + 1, total: steps.length })}>
               {steps.map((s, i) => (
@@ -241,7 +237,7 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
             <div className="flow-center reading">
               <div className="spinner" aria-hidden="true" />
               <p className="flow-note" role="status">{t('add.review.reading')}</p>
-              <button type="button" className="link-btn" onClick={() => setDetailsView('form')}>{t('add.review.typeInstead')}</button>
+              <Button variant="link" onClick={() => setDetailsView('form')}>{t('add.review.typeInstead')}</Button>
             </div>
           ) : showReview ? (
             <ReviewStep value={details} coverUrl={coverPreview} backUrl={backPreview} onEdit={() => setDetailsView('form')} />
@@ -254,16 +250,15 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
           // The crop page: Back returns to the photo step unchanged, Done keeps this crop.
           <footer className="flow-foot">
             <div className="flow-buttons">
-              <button type="button" className="btn-pill" onClick={() => setCropping(null)} disabled={cropStatus === 'working'}>{t('add.back')}</button>
-              <button
-                type="button"
-                className="btn-pill btn-primary"
+              <Button onClick={() => setCropping(null)} disabled={cropStatus === 'working'}>{t('add.back')}</Button>
+              <Button
+                variant="primary"
                 onClick={() => cropRef.current?.confirm()}
                 disabled={cropStatus !== 'ready' && cropStatus !== 'working'}
                 aria-busy={cropStatus === 'working'}
               >
                 {cropStatus === 'working' ? t('add.crop.working') : t('add.crop.done')}
-              </button>
+              </Button>
             </div>
           </footer>
         ) : (
@@ -276,16 +271,15 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
             )}
             <div className="flow-buttons">
               {stepIndex > 0
-                ? <button type="button" className="btn-pill" onClick={goBack} disabled={!!saving}>{t('add.back')}</button>
+                ? <Button onClick={goBack} disabled={!!saving}>{t('add.back')}</Button>
                 : <span />}
-              <button
-                type="button"
-                className="btn-pill btn-primary"
+              <Button
+                variant="primary"
                 onClick={goNext}
                 disabled={!!saving || readingPending || (!isLast && !canGoNext) || (mode === 'back' && !photos.back)}
               >
                 {saving ? t('add.saving') : showReview ? t('add.review.approve') : isLast ? t('add.save') : t('add.next')}
-              </button>
+              </Button>
             </div>
           </footer>
         )}

@@ -1,7 +1,7 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { HugeiconsIcon } from '@hugeicons/react';
 import { Delete02Icon, Rotate01Icon } from '@hugeicons/core-free-icons';
 import { useT } from '../../i18n/index.jsx';
+import Button from '../Button.jsx';
 import { loadOpenCV } from '../../lib/opencv.js';
 import {
   fileToCanvas, detectCorners, defaultCorners, rotate90, flatten, enhance, makeCanvas, UnreadableImageError,
@@ -174,7 +174,7 @@ export default function CropScreen({ ref, file, edit, onCancel, onDone, onStatus
     return (
       <div className="flow-center">
         <p className="flow-error" role="alert">{error}</p>
-        <button type="button" className="btn-pill" onClick={onCancel}>{t('add.crop.choseAnother')}</button>
+        <Button onClick={onCancel}>{t('add.crop.choseAnother')}</Button>
       </div>
     );
   }
@@ -184,7 +184,7 @@ export default function CropScreen({ ref, file, edit, onCancel, onDone, onStatus
       {cutOff ? (
         <div className="crop-retake" role="alert">
           <p>{t('add.crop.cutOff')}</p>
-          <button type="button" className="link-btn" onClick={onCancel}>{t('add.crop.retake')}</button>
+          <Button variant="link" onClick={onCancel}>{t('add.crop.retake')}</Button>
         </div>
       ) : (
         <p className="flow-note">{detected ? t('add.crop.hintDetected') : t('add.crop.hintManual')}</p>
@@ -232,15 +232,10 @@ export default function CropScreen({ ref, file, edit, onCancel, onDone, onStatus
       </div>
       {/* Rotate and Reset side by side, then Delete; Continue is in the flow's bottom bar, like Next. */}
       <div className={`crop-secondary${onRemove ? ' has-remove' : ''}`}>
-        <button type="button" className="btn-pill" onClick={rotate} disabled={working}>
-          <HugeiconsIcon className="btn-icon" icon={Rotate01Icon} size={16} strokeWidth={1.6} absoluteStrokeWidth aria-hidden="true" />
-          {t('add.crop.rotate')}
-        </button>
-        <button type="button" className="btn-pill" onClick={reset} disabled={working}>{t('add.crop.reset')}</button>
+        <Button icon={Rotate01Icon} onClick={rotate} disabled={working}>{t('add.crop.rotate')}</Button>
+        <Button onClick={reset} disabled={working}>{t('add.crop.reset')}</Button>
         {onRemove && (
-          <button type="button" className="btn-pill crop-remove" onClick={onRemove} disabled={working} aria-label={t('add.photo.remove')}>
-            <HugeiconsIcon className="btn-icon" icon={Delete02Icon} size={18} strokeWidth={1.6} absoluteStrokeWidth aria-hidden="true" />
-          </button>
+          <Button className="crop-remove" icon={Delete02Icon} iconSize={18} onClick={onRemove} disabled={working} aria-label={t('add.photo.remove')} />
         )}
       </div>
     </div>

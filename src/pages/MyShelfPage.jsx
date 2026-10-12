@@ -1,5 +1,5 @@
-import { HugeiconsIcon } from '@hugeicons/react';
 import { Add01Icon } from '@hugeicons/core-free-icons';
+import Button from '../components/Button.jsx';
 import { useI18n } from '../i18n/index.jsx';
 import { shelfTitle } from '../lib/shelves.js';
 import { TABPANEL_ID } from '../components/Tabs.jsx';
@@ -18,20 +18,18 @@ export default function MyShelfPage({ me, books, error, onOpen, onAdd, highlight
             {books ? t('books.count', { count: books.length }) : <span className="skel-text" aria-label={t('books.loading')} />}
           </p>
         </div>
-        {!empty && <button type="button" className="btn-pill btn-add" onClick={onAdd}>{t('shelf.addBook')}</button>}
+        {!empty && <Button className="btn-add" onClick={onAdd}>{t('shelf.addBook')}</Button>}
       </div>
       {error ? <p className="empty" role="alert">{t('books.loadError', { message: error })}</p>
         : empty ? (
           <div className="empty-state">
             <p>{t('shelf.empty')}</p>
-            <button type="button" className="btn-pill btn-primary" onClick={onAdd}>{t('shelf.addBook')}</button>
+            <Button variant="primary" onClick={onAdd}>{t('shelf.addBook')}</Button>
           </div>
         ) : <BookGrid books={books || []} loading={!books} onOpen={onOpen} highlightId={highlightId} />}
       {/* Phones: a round floating "+" at the bottom right, above the safe area. */}
       {!empty && (
-        <button type="button" className="fab" onClick={onAdd} aria-label={t('shelf.addBookFab')}>
-          <HugeiconsIcon icon={Add01Icon} size={26} strokeWidth={2.2} absoluteStrokeWidth aria-hidden="true" />
-        </button>
+        <Button variant="fab" icon={Add01Icon} iconSize={26} iconStroke={2.2} onClick={onAdd} aria-label={t('shelf.addBookFab')} />
       )}
     </main>
   );

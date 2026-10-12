@@ -1,5 +1,6 @@
 import { useI18n } from '../../i18n/index.jsx';
 import { categoryLabel } from '../../i18n/categories.js';
+import Button from '../Button.jsx';
 
 // Step 4 when the details were read from the photos: both cover photos side by side at the top
 // (the same layout as the book page), then everything found, read-only, to approve in one tap
@@ -38,7 +39,7 @@ export default function ReviewStep({ value, coverUrl, backUrl, onEdit }) {
           ? <p className="review-summary" lang={lang}>{value.summary}</p>
           : <p className="flow-note">{t('add.review.noSummary')}</p>}
 
-        <button type="button" className="btn-pill review-edit" onClick={onEdit}>{t('add.review.edit')}</button>
+        <Button className="review-edit" onClick={onEdit}>{t('add.review.edit')}</Button>
       </div>
     </div>
   );
