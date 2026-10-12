@@ -167,9 +167,11 @@ h1 { margin: 0; font-size: 36px; }
   border-right: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink);
   transform: translateY(-70%) rotate(45deg);
 }
+/* Phones: both filters on one row, half the width each; a long choice is cut with … */
 @media (max-width: 743px) {
-  .filters { flex-direction: column; gap: 10px; margin-bottom: 28px; }
-  .select-pill, .select-pill select { width: 100%; }
+  .filters { flex-wrap: nowrap; gap: 10px; margin-bottom: 28px; }
+  .select-pill { flex: 1 1 0; min-width: 0; }
+  .select-pill select { width: 100%; min-width: 0; text-overflow: ellipsis; }
 }
 
 .shelf-group + .shelf-group { margin-top: 56px; }
