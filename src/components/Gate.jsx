@@ -2,8 +2,9 @@
 import { useT } from '../i18n/index.jsx';
 import { useEffect, useState } from 'react';
 import Button from './Button.jsx';
+import Logo from './Logo.jsx';
 import ProfileForm from './ProfileForm.jsx';
-import { APP_NAME, APP_NAME_AFTER_SE } from '../config.js';
+import { APP_NAME_AFTER_SE } from '../config.js';
 import { inviteInfo, redeemInvite } from '../lib/invites.js';
 
 const GoogleLogo = () => (
@@ -27,7 +28,7 @@ export function SignIn({ onSignIn, busy, error }) {
   const t = useT();
   return (
     <GateLayout>
-      <h1>{APP_NAME}</h1>
+      <h1 className="gate-logo"><Logo /></h1>
       <p className="subtitle">{t('auth.tagline')}</p>
       <Button variant="google" onClick={onSignIn} disabled={busy}>
         <GoogleLogo /> {t('auth.continueWithGoogle')}
@@ -41,7 +42,7 @@ export function InviteOnly({ email, onSignOut }) {
   const t = useT();
   return (
     <GateLayout>
-      <h1>{APP_NAME}</h1>
+      <h1 className="gate-logo"><Logo /></h1>
       <p className="gate-text">{t('auth.inviteOnly')}</p>
       {email && <p className="gate-note">{t('auth.signedInAs', { email })}</p>}
       <Button variant="link" onClick={onSignOut}>{t('auth.signOut')}</Button>
@@ -85,7 +86,7 @@ export function InviteGate({ token, signedIn, email, onSignIn, onSwitchAccount, 
   const invalid = result || (info && !info.error && info.status !== 'valid');
   return (
     <GateLayout>
-      <h1>{APP_NAME}</h1>
+      <h1 className="gate-logo"><Logo /></h1>
       {!info ? (
         <p className="gate-note" role="status">{t('invite.checking')}</p>
       ) : info.error ? (
@@ -138,7 +139,7 @@ export function LoadError({ message, onSignOut }) {
   if (!message) return null;
   return (
     <GateLayout>
-      <h1>{APP_NAME}</h1>
+      <h1 className="gate-logo"><Logo /></h1>
       <p className="gate-text" role="alert">{t('books.loadError', { message })}</p>
       <Button variant="link" onClick={onSignOut}>{t('auth.signOut')}</Button>
     </GateLayout>
