@@ -173,6 +173,9 @@ dialog.flow-dialog::backdrop { background: rgba(0, 0, 0, .4); }
 }
 .chip:hover { border-color: #b0b0b0; }
 .chip.is-on { background: var(--ink); border-color: var(--ink); color: #fff; }
+/* Seasons: the chosen one is outlined, not filled (so it doesn't look like a main button).
+   1.5px black: the 1px border plus a 0.5px inset ring, so the chip doesn't move when chosen. */
+.season-chips .chip.is-on { background: var(--bg); color: var(--ink); border-color: var(--ink); box-shadow: inset 0 0 0 0.5px var(--ink); }
 .chip-small { padding: 6px 12px; font-size: 13px; }
 
 /* ---------- Form fields ---------- */
@@ -192,7 +195,7 @@ dialog.flow-dialog::backdrop { background: rgba(0, 0, 0, .4); }
 
 /* ---------- When did you read it? ---------- */
 .when-optional { margin: -8px 0 16px; }
-.when-step .chips { margin-bottom: 24px; }
+.when-step .field { margin-bottom: 24px; }
 .when-preview { margin: 8px 0 0; padding: 14px 16px; border-radius: 12px; background: var(--surface); font-size: 16px; }
 
 /* ---------- Details ---------- */

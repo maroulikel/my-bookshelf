@@ -132,8 +132,6 @@
       "replace": "Replace photo",
       "dropHere": "or drop a photo here",
       "tip": "Place the book flat on a plain surface, in good light, and fill most of the photo.",
-      "skip": "Skip for now",
-      "skipNote": "Without the back cover the summary can't be filled in. You can add it later from the book's page.",
       "exampleGood": "The whole book, straight, on a plain surface",
       "exampleBad": "Cut off, tilted or on a patterned background",
       "retake": "Take it again",
@@ -169,10 +167,9 @@
         "autumn": "Autumn",
         "winter": "Winter"
       },
-      "optional": "Optional: skip it if you don't remember.",
+      "optional": "Optional. If you don't remember, tap “Next”.",
       "yearUnknown": "Don't remember",
-      "notSet": "When you read it won't be shown.",
-      "skip": "Skip this step"
+      "notSet": "When you read it won't be shown."
     },
     "details": {
       "title": "Details",
