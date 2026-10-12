@@ -341,6 +341,19 @@ dialog.sheet.open .sheet-inner { transform: translateX(0); }
 .back-btn:hover { background: var(--surface); }
 .page-body { max-width: 680px; margin: 0 auto; padding: 24px 24px 0; }
 
+/* Your own book: Edit | Delete in a bar stuck to the bottom of the screen, half the width each
+   (lined up with the page column on wide screens). The page's own bottom space moves into it. */
+.sheet-inner.has-actions { padding-bottom: 0; }
+.sheet-inner.has-actions .page-body { padding-bottom: 32px; }
+.page-actions {
+  position: sticky; bottom: 0; z-index: 1;
+  padding: 12px 24px calc(12px + env(safe-area-inset-bottom));
+  background: var(--bg); border-top: 1px solid var(--line);
+}
+.page-actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 632px; margin: 0 auto; }
+.page-actions-row .btn-pill { min-height: 48px; }
+.page-actions .flow-error { max-width: 632px; margin: 0 auto 10px; }
+
 /* Round × button, still used by the add-a-book flow */
 .close-btn {
   display: grid; place-items: center;
