@@ -2,13 +2,13 @@ import { useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useI18n } from '../i18n/index.jsx';
 import { categoryLabel } from '../i18n/categories.js';
-import { shelfTitle } from '../lib/shelves.js';
 import { sortByMostRecentlyRead } from '../lib/reading.js';
 import { TABPANEL_ID } from '../components/Tabs.jsx';
 import BookGrid from '../components/BookGrid.jsx';
 import Button from '../components/Button.jsx';
 
-// "/friends" — every other member's books (never mine), filtered by friend and category.
+// "/friends" — every other member's books (never mine) in one grid, most recently read first,
+// each card naming the friend. Filtered by friend and category.
 // Filters live in the URL (?friend=<id>&category=<key>) so a view can be shared or bookmarked.
 export default function FriendsPage({ me, profiles, books, error, onOpen }) {
   const { t, lang } = useI18n();
@@ -68,10 +68,11 @@ export default function FriendsPage({ me, profiles, books, error, onOpen }) {
   };
   const clearFilters = () => setParams(new URLSearchParams());
 
-  const filtered = category ? shown.filter((b) => b.categories.includes(category)) : shown;
-  const groups = (friendId ? friends.filter((f) => f.id === friendId) : friends)
-    .map((f) => ({ friend: f, books: sortByMostRecentlyRead(filtered.filter((b) => b.owner_id === f.id)) }))
-    .filter((g) => friendId || g.books.length > 0);
+  const filtered = useMemo(
+    () => sortByMostRecentlyRead(category ? shown.filter((b) => b.categories.includes(category)) : shown),
+    [shown, category],
+  );
+  const nameById = useMemo(() => new Map(friends.map((f) => [f.id, f.display_name])), [friends]);
 
   let content;
   if (error) content = <p className="empty" role="alert">{t('books.loadError', { message: error })}</p>;
@@ -85,14 +86,7 @@ export default function FriendsPage({ me, profiles, books, error, onOpen }) {
       </div>
     );
   } else {
-    content = groups.map((g, i) => (
-      <section key={g.friend.id} className="shelf-group" aria-labelledby={`shelf-${g.friend.id}`}>
-        <h2 className="shelf-heading" id={`shelf-${g.friend.id}`}>
-          {t('friends.shelfHeading', { shelf: shelfTitle(g.friend, lang), count: t('books.count', { count: g.books.length }) })}
-        </h2>
-        <BookGrid books={g.books} onOpen={onOpen} eagerCount={i === 0 ? 10 : 0} />
-      </section>
-    ));
+    content = <BookGrid books={filtered} onOpen={onOpen} ownerOf={(b) => nameById.get(b.owner_id)} />;
   }
 
   return (

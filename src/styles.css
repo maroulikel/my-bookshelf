@@ -167,12 +167,13 @@ h1 { margin: 0; font-size: 36px; }
   border-right: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink);
   transform: translateY(-70%) rotate(45deg);
 }
+/* Phones: both filters on one row, half the width each; a long choice is cut with … */
 @media (max-width: 743px) {
-  .filters { flex-direction: column; gap: 10px; margin-bottom: 28px; }
-  .select-pill, .select-pill select { width: 100%; }
+  .filters { flex-wrap: nowrap; gap: 10px; margin-bottom: 28px; }
+  .select-pill { flex: 1 1 0; min-width: 0; }
+  .select-pill select { width: 100%; min-width: 0; text-overflow: ellipsis; }
 }
 
-.shelf-group + .shelf-group { margin-top: 56px; }
 .shelf-heading { margin: 0 0 24px; font-size: 26px; color: var(--ink); }
 
 .empty-state { text-align: center; color: var(--muted); padding: 64px 0; font-size: 16px; }
@@ -276,6 +277,9 @@ main { padding-bottom: 56px; outline: none; }
 }
 .meta { margin: 4px 0 0; font-size: 14px; line-height: 1.35; color: #707070; }
 .cats { margin: 2px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+/* Whose book it is (Friends tab): a quiet tag at the bottom of the card */
+.owner-wrap { margin: 8px 0 0; }
+.owner { display: inline-block; max-width: 100%; padding: 2px 8px; border-radius: var(--radius); background: var(--surface); font-size: 13px; line-height: 1.4; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
 
 /* Placeholder cover (when an image is missing) */
 .ph {
