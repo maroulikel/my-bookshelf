@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useT } from '../i18n/index.jsx';
-import AvatarMenu from './AvatarMenu.jsx';
+import { APP_NAME } from '../config.js';
+import Avatar from './Avatar.jsx';
 import Tabs from './Tabs.jsx';
 
-// App header (name left, avatar right) with the two main tabs underneath.
+// App header (name left, avatar right, opening the account page) with the two main tabs
+// underneath (only on the shelves; the account page has no tabs).
 // Desktop: header and tabs both stay at the top. Phones: the header scrolls away and the
 // tabs become a sticky, full-width segmented control. A thin border appears once scrolled.
-export default function TopBar({ user, onSignOut }) {
-  const t = useT();
+export default function TopBar({ user, showTabs = true }) {
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 4);
@@ -21,15 +21,17 @@ export default function TopBar({ user, onSignOut }) {
     <>
       <header className="appbar">
         <div className="wrap appbar-inner">
-          <Link to="/" className="brand">{t('app.name')}</Link>
+          <Link to="/" className="brand">{APP_NAME}</Link>
           <div className="appbar-actions">
-            <AvatarMenu name={user.name} email={user.email} photoUrl={user.photoUrl} onSignOut={onSignOut} />
+            <Avatar name={user.name} email={user.email} photoUrl={user.photoUrl} />
           </div>
         </div>
       </header>
-      <nav className={`tabs-bar${scrolled ? ' is-scrolled' : ''}`}>
-        <div className="wrap"><Tabs /></div>
-      </nav>
+      {showTabs && (
+        <nav className={`tabs-bar${scrolled ? ' is-scrolled' : ''}`}>
+          <div className="wrap"><Tabs /></div>
+        </nav>
+      )}
     </>
   );
 }

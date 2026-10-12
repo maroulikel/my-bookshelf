@@ -1,18 +1,14 @@
 {
   "app": {
-    "name": "Το ραφάκι",
     "description": "An invite-only bookshelf for friends."
   },
   "auth": {
     "tagline": "Every book we've read, shared with friends.",
     "continueWithGoogle": "Continue with Google",
-    "inviteOnly": "This bookshelf is invite only. Ask Maria for an invite.",
+    "inviteOnly": "You can only join this bookshelf with an invite. Ask a friend who’s already in for one.",
     "signedInAs": "Signed in as {email}",
     "signOut": "Sign out",
     "missingConfig": "The app is missing its settings. Copy .env.example to .env, fill it in and restart npm run dev."
-  },
-  "menu": {
-    "account": "Account menu"
   },
   "tabs": {
     "label": "Bookshelves",
@@ -211,6 +207,84 @@
         "error": "Something went wrong while reading the details. Please type them in here."
       },
       "readingSlow": "This is taking longer than usual. You can wait, or type the details in yourself."
+    }
+  },
+  "invites": {
+    "title": "Invite a friend",
+    "intro": "Send your link to as many friends as you like. It’s always the same.",
+    "preparing": "Getting your link ready…",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "share": "Share",
+    "shareText": "Σε προσκαλώ {in}, τη βιβλιοπαρέα μας 📚 {link}",
+    "keep": "Back",
+    "error": "Something went wrong: {message}. Please try again."
+  },
+  "members": {
+    "title": "Members",
+    "joined": "Member since {date}",
+    "you": "you",
+    "remove": "Remove member",
+    "removeTitle": "Remove member: {name}",
+    "removeText": "They lose access straight away, and their books are hidden from everyone. If it was a mistake, a new invite brings it all back.",
+    "deleteBooks": "Also delete their books and photos for good (can’t be undone)",
+    "removing": "Removing…",
+    "removed": "Member removed",
+    "removedWithBooks": "Member and their books deleted",
+    "errors": {
+      "not_signed_in": "Your sign-in has expired. Sign in again and try once more.",
+      "not_allowed": "Only admins can remove members.",
+      "cannot_remove_self": "You can’t remove yourself.",
+      "not_a_member": "This person is no longer a member.",
+      "partial": "The member was removed, but not all of their books and photos were deleted. Nobody can see them, though."
+    }
+  },
+  "invite": {
+    "checking": "Checking your invite…",
+    "intro": "{name} invited you to join {in}: where we look at each other’s bookshelves and share what we read.",
+    "introNoName": "You’re invited to join {in}: where we look at each other’s bookshelves and share what we read.",
+    "signedInAs": "You’re signed in as {email}.",
+    "accept": "Accept invite",
+    "accepting": "Joining…",
+    "otherAccount": "Use a different Google account",
+    "notYou": "Not the right account? You can sign in with another one.",
+    "invalidNoName": "This invite link doesn’t work. Ask a friend who’s already in to send you theirs.",
+    "error": "We couldn’t check the invite: {message}. Please try again shortly."
+  },
+  "welcome": {
+    "title": "Welcome!",
+    "text": "Tell us what to call you. You can change it later in your account (tap your picture at the top right).",
+    "go": "Let’s go"
+  },
+  "profile": {
+    "name": "Name",
+    "email": "Email",
+    "pronouns": "Pronouns",
+    "pronounOptions": {
+      "she": "She/her",
+      "he": "He/him",
+      "they": "They/them"
+    },
+    "required": "Please fill this in",
+    "pronounsRequired": "Pick one, so your bookshelf’s title reads right",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "saved": "Changes saved",
+    "error": "Not saved: {message}. Please try again."
+  },
+  "account": {
+    "back": "Back",
+    "title": "My account",
+    "mine": "My account",
+    "end": "Sign out and delete account",
+    "delete": "Delete account",
+    "deleting": "Deleting…",
+    "deleteTitle": "Delete your account?",
+    "deleteText": "Your profile, all your books and photos, and your invite link will be deleted for good. This can’t be undone.",
+    "errors": {
+      "last_admin": "The only admin’s account can’t be deleted. Make someone else an admin first.",
+      "not_signed_in": "Your sign-in has expired. Sign in again and try once more.",
+      "other": "Your account wasn’t deleted: {message}. Try again."
     }
   }
 }

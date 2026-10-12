@@ -142,6 +142,95 @@ if (adminId) {
   });
 }
 
+// ---------------------------------------------------------------------------
+// Phase 5: invites and members. One transaction (rolled back at the end) with made-up accounts:
+// a non-admin member, two newcomers (A, B) and an anonymous visitor. Each member has one link
+// that never expires and works for many friends.
+// ---------------------------------------------------------------------------
+if (adminId) {
+  console.log('\n— Phase 5: invites and members (made-up accounts, rolled back)');
+  const memberId = randomUUID(), newA = randomUUID(), newB = randomUUID();
+  // Switch who we are inside the one transaction: 'postgres' (setup), or a role + user id.
+  const become = async (role, sub) => {
+    await client.query('reset role');
+    if (role === 'postgres') return;
+    await client.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify(sub ? { sub, role, aud: 'authenticated' } : { role })]);
+    await client.query(`set local role ${role}`);
+  };
+  const value = async (sql, params = []) => {
+    await client.query('savepoint v');
+    try { const r = await client.query(sql, params); await client.query('release savepoint v'); return r.rows[0] ? Object.values(r.rows[0])[0] : null; }
+    catch (e) { await client.query('rollback to savepoint v'); return `blocked (${e.message})`; }
+  };
+  await client.query('begin');
+  try {
+    // Setup as postgres: three made-up Google accounts, one of them a (non-admin) member.
+    for (const [id, email, name] of [[memberId, 'member@check.test', 'Member Check'], [newA, 'newa@check.test', 'Χρυσάνθη Δοκιμή'], [newB, 'newb@check.test', 'B Check']]) {
+      await client.query(`insert into auth.users (id, email, raw_user_meta_data, aud, role) values ($1, $2, $3, 'authenticated', 'authenticated')`, [id, email, { full_name: name }]);
+    }
+    await client.query(`insert into public.members (user_id) values ($1)`, [memberId]);
+    await client.query(`insert into public.profiles (id, display_name, shelf_title_el, shelf_title_en) values ($1, 'Member', 'Η βιβλιοθήκη μου', 'My bookshelf')`, [memberId]);
+
+    // Everyone has one link: always the same.
+    await become('authenticated', adminId);
+    const token = await value('select public.my_invite()');
+    check(/^[A-Za-z0-9_-]{43}$/.test(String(token)), 'admin gets an invite link (43-character URL-safe token)');
+    check(await value('select public.my_invite()') === token, 'asking again gives the same link');
+
+    // A non-admin member has their own link, sees only their own, and can't manage members.
+    await become('authenticated', memberId);
+    const memberToken = await value('select public.my_invite()');
+    check(/^[A-Za-z0-9_-]{43}$/.test(String(memberToken)) && memberToken !== token, 'member (not admin) gets their own link');
+    check(Number(await value('select count(*) from public.invites where token = $1', [token])) === 0, "member cannot read someone else's link");
+    check(String(await value(`insert into public.invites (created_by) values ($1) returning token`, [memberId])).startsWith('blocked'), 'member cannot write invites directly');
+    check(String(await value('select count(*) from public.list_members()')).startsWith('blocked'), 'member (not admin) cannot list members');
+    check(String(await value('insert into public.members (user_id) values ($1) returning user_id', [newB])).startsWith('blocked'), 'member (not admin) cannot add members directly');
+    check(String(await value('delete from public.members where user_id = $1 returning user_id', [adminId])).startsWith('blocked') || (await value('select count(*) from public.members where user_id = $1', [adminId])) === '1', 'member (not admin) cannot remove members directly');
+
+    // Anonymous visitor: may only ask who shared a link and whether it works.
+    await become('anon');
+    const info = await value(`select status || ' / ' || coalesce(inviter, '') from public.invite_info($1)`, [token]);
+    check(String(info).startsWith('valid / '), `anyone with the link sees it works and who shared it (${info})`);
+    check(String(await value(`select status from public.invite_info('not-a-real-token')`)) === 'unknown', 'a made-up link shows as unknown');
+    check(String(await value('select public.redeem_invite($1)', [token])).startsWith('blocked'), 'not signed in: cannot join');
+    check(String(await value('select public.my_invite()')).startsWith('blocked'), 'not signed in: has no link');
+    check(String(await value('select count(*) from public.invites')).startsWith('blocked'), 'not signed in: cannot read invites');
+
+    // Newcomers A and B both join with the same link.
+    await become('authenticated', newA);
+    check(String(await value('select public.my_invite()')).startsWith('blocked'), 'not a member yet: has no link');
+    check(await value('select public.redeem_invite($1)', [token]) === 'joined', 'newcomer A can join with the link');
+    check(await value('select public.is_member()') === true, 'newcomer A is now a member');
+    check(await value('select display_name from public.profiles where id = $1', [newA]) === 'Χρυσάνθη', 'A got a starting profile from their Google first name');
+    check(await value('select onboarded_at from public.profiles where id = $1', [newA]) === null, 'A still has to see the welcome screen');
+    await become('authenticated', newB);
+    check(await value('select public.redeem_invite($1)', [token]) === 'joined', 'newcomer B can join with the same link');
+    check(await value('select public.is_member()') === true, 'newcomer B is now a member');
+    check(await value('select public.redeem_invite($1)', [token]) === 'already_member', 'a member opening a link is just let in');
+
+    // A removed member's link stops working.
+    await become('postgres');
+    await client.query('delete from public.members where user_id = $1', [memberId]);
+    await become('anon');
+    check(String(await value(`select status from public.invite_info($1)`, [memberToken])) === 'unknown', "a removed member's link no longer works");
+
+    // A removed member's books disappear for everyone.
+    await become('authenticated', newA);
+    await value(`insert into public.books (owner_id, title) values ($1, 'Check book') returning id`, [newA]);
+    await become('authenticated', adminId);
+    check(Number(await value('select count(*) from public.books where owner_id = $1', [newA])) === 1, "admin sees the new member's book");
+    check(Number(await value('select count(*) from public.list_members()')) >= 3, 'admin can list members (with emails)');
+    await become('postgres');
+    await client.query('delete from public.members where user_id = $1', [newA]);
+    await become('authenticated', adminId);
+    check(Number(await value('select count(*) from public.books where owner_id = $1', [newA])) === 0, 'after removal, nobody sees their books');
+    await become('authenticated', newA);
+    check(await value('select public.is_member()') === false, 'the removed member has no access');
+  } finally {
+    await client.query('rollback');
+  }
+}
+
 await client.end();
 console.log(failures ? `\n${failures} check(s) FAILED` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);

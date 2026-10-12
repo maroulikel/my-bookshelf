@@ -56,7 +56,7 @@ button { font: inherit; color: inherit; }
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
-/* ---------- App bar (name left; ΕΛ|EN + avatar right) ---------- */
+/* ---------- App bar (name left; avatar right, linking to the account page) ---------- */
 :root { --appbar-h: 60px; }
 @media (min-width: 744px) { :root { --appbar-h: 68px; } }
 .appbar { background: var(--bg); position: relative; z-index: 30; }
@@ -67,29 +67,18 @@ button { font: inherit; color: inherit; }
 }
 .appbar-actions { display: flex; align-items: center; gap: 16px; }
 
-.avatar-menu { position: relative; }
-.avatar {
-  width: 36px; height: 36px; padding: 0; border-radius: 50%; overflow: hidden; cursor: pointer;
+/* A 44px tap area (the link) around the 36px circle (.avatar-face); the margin keeps the bar's layout. */
+.avatar { display: grid; place-items: center; width: 44px; height: 44px; margin: -4px; border-radius: 50%; text-decoration: none; }
+.avatar-face {
+  width: 36px; height: 36px; border-radius: 50%; overflow: hidden;
   display: grid; place-items: center;
   background: var(--surface); border: 1px solid var(--line);
   font-size: 15px; font-weight: 500; color: var(--ink);
   transition: box-shadow .2s var(--ease);
 }
-.avatar:hover, .avatar[aria-expanded="true"] { box-shadow: var(--shadow-soft); }
-.avatar img { width: 100%; height: 100%; object-fit: cover; }
-.menu {
-  position: absolute; right: 0; top: calc(100% + 8px); z-index: 40;
-  min-width: 220px; padding: 8px; border-radius: var(--radius);
-  background: #fff; box-shadow: var(--shadow-soft); border: 1px solid var(--line);
-}
-.menu-head { padding: 8px 10px 10px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
-.menu-name { font-size: 15px; font-weight: 500; }
-.menu-email { font-size: 13px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
-.menu-item {
-  display: block; width: 100%; text-align: left; padding: 9px 10px; border-radius: 8px;
-  background: none; border: 0; cursor: pointer; font-size: 14px;
-}
-.menu-item:hover, .menu-item:focus-visible { background: var(--surface); }
+@media (hover: hover) { .avatar:hover .avatar-face { box-shadow: var(--shadow-soft); } }
+.avatar[aria-current="page"] .avatar-face { border-color: var(--ink); }
+.avatar-face img { width: 100%; height: 100%; object-fit: cover; }
 
 /* ---------- Main tabs ---------- */
 /* Desktop: under the header, left-aligned, subtle underline; header + tabs stay at the top. */
@@ -397,3 +386,45 @@ dialog.sheet.open .sheet-inner { transform: translateX(0); }
   .tab-full { display: none; }
   .tab-short { display: inline; }
 }
+
+/* ---------- Invite link, welcome and profile (Phase 5) ---------- */
+.gate-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.gate .profile-form { width: 100%; margin-top: 24px; }
+.page-narrow { max-width: calc(632px + 2 * var(--gutter)); padding-bottom: 56px; }
+.profile-form > .btn-primary { margin-top: 6px; }
+
+/* Checkbox with its label (Field.jsx) */
+/* min-height + padding: a 44px tap area without a bigger box */
+.check {
+  display: flex; align-items: flex-start; gap: 10px; min-height: 44px; margin: 4px 0 0; padding: 12px 0;
+  font-size: 14px; line-height: 1.45; cursor: pointer;
+}
+.check input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--ink); cursor: pointer; }
+
+/* Account page (the avatar): sections with a rule between them, no page title */
+.account-section + .account-section { margin-top: 40px; padding-top: 40px; border-top: 1px solid var(--line); }
+.account-section .shelf-heading { margin-bottom: 16px; }
+.account-intro { margin: -8px 0 16px; font-size: 14px; color: var(--muted); }
+/* Sign out and Delete account: one above the other, full width */
+.account-end-actions { display: flex; flex-direction: column; gap: 10px; }
+.account-end-actions > * { width: 100%; }
+.account-back { margin: -8px 0 16px -8px; }
+
+/* Invite link */
+.invite-fresh { margin: 0; padding: 16px; border-radius: var(--radius); background: var(--surface); }
+/* One line, cut with … (Copy copies the whole link) */
+.invite-link { margin: 0 0 12px; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.share-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+/* The ready link: Copy and Share fill the row together, each label on one line */
+.invite-fresh .share-buttons > * { flex: 1 1 auto; white-space: nowrap; }
+.row-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.row-item {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px;
+  padding: 16px 0; border-bottom: 1px solid var(--line);
+}
+.row-main { min-width: 0; flex: 1 1 240px; }
+.row-title { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+.row-you { color: var(--muted); }
+.row-meta { margin: 4px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+.row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.row-actions .link-btn { padding-left: 0; }

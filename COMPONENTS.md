@@ -4,7 +4,7 @@
      adding components. The Reuse Gate (design-intent rule) reads this
      to reuse existing components instead of re-deriving them. -->
 
-Scanned: `src/components` · 22 components
+Scanned: `src/components` · 29 components
 
 **Before building any UI: search this list by the *problem* you're solving.**
 Reuse or extend what exists; only build new when nothing here covers it.
@@ -14,16 +14,23 @@ Reuse or extend what exists; only build new when nothing here covers it.
 | Component | File | States seen | Variants | What it renders | Missing |
 |---|---|---|---|---|---|
 | `Button` | src/components/Button.jsx | — | pill | — | hover, focus-visible, disabled |
-| `AvatarMenu` | src/components/AvatarMenu.jsx | — | — | with the person's name and "Sign out". | — |
+| `Avatar` | src/components/Avatar.jsx | — | — | Round avatar (Google photo, or the first letter of the name) linking to the account page. | — |
+| `AvatarMenu` | src/components/AvatarMenu.jsx | — | — | `items` ([{ key, label, onSelect }], e.g. | — |
 | `BookCard` | src/components/BookCard.jsx | — | — | — | — |
 | `BookCardSkeleton` | src/components/BookCard.jsx | — | — | — | — |
 | `BookDetail` | src/components/BookDetail.jsx | error | — | `actions` (only for your own books): { onEdit, onAddBack, onDelete }. | — |
 | `BookGrid` | src/components/BookGrid.jsx | loading | — | — | — |
-| `ConfirmDialog` | src/components/ConfirmDialog.jsx | disabled | — | A small "Are you sure?" dialog in the app's style. | — |
+| `ConfirmDialog` | src/components/ConfirmDialog.jsx | disabled | — | `children` (optional): extra content under the message, e.g. | — |
 | `Cover` | src/components/Cover.jsx | loading | — | typographic placeholder if there's no image or it fails to load. | — |
-| `InviteOnly` | src/components/Gate.jsx | disabled, error | — | — | — |
-| `LoadError` | src/components/Gate.jsx | disabled, error | — | `message` null: still loading (shown blank for a moment). | — |
-| `SignIn` | src/components/Gate.jsx | disabled, error | — | — | — |
+| `Checkbox` | src/components/Field.jsx | error | — | A checkbox with its label (e.g. | — |
+| `ChoiceChips` | src/components/Field.jsx | error | — | <ChoiceChips legend name value options={[{ value, label }]} onChange(value) error> | — |
+| `Field` | src/components/Field.jsx | error | — | <Field label hint error multiline rows …input props (value, onChange, maxLength, …)> | — |
+| `InviteGate` | src/components/Gate.jsx | disabled, loading, error | — | onJoined(): they're in (joined now, or were a member already) | — |
+| `InviteOnly` | src/components/Gate.jsx | disabled, loading, error | — | — | — |
+| `LoadError` | src/components/Gate.jsx | disabled, loading, error | — | `message` null: still loading (shown blank for a moment). | — |
+| `SignIn` | src/components/Gate.jsx | disabled, loading, error | — | — | — |
+| `Welcome` | src/components/Gate.jsx | disabled, loading, error | — | First time in, right after joining: they add their name, then see their (empty) shelf. | — |
+| `ProfileForm` | src/components/ProfileForm.jsx | loading, error | — | onSubmit({ displayName, gender, shelfTitleEl, shelfTitleEn }) may throw; its message is shown. | — |
 | `Tabs` | src/components/Tabs.jsx | — | — | Two main tabs, each with its own URL. | — |
 | `TABS` | src/components/Tabs.jsx | — | — | — | — |
 | `Toast` | src/components/Toast.jsx | — | — | A short, gentle message at the bottom of the screen ("Book added"). | — |
