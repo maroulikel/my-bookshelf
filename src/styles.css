@@ -143,7 +143,7 @@ h1 { margin: 0; font-size: 36px; }
 .select-pill { position: relative; display: inline-block; }
 .select-pill select {
   appearance: none; -webkit-appearance: none;
-  min-width: 200px; max-width: 100%; padding: 9px 38px 9px 16px;
+  min-width: 200px; max-width: 100%; height: 44px; padding: 0 38px 0 16px;
   font: inherit; font-size: 14px; color: var(--ink); cursor: pointer;
   background: #fff; border: 1px solid #dddddd; border-radius: var(--radius);
   transition: border-color .15s var(--ease), box-shadow .15s var(--ease);
@@ -161,14 +161,18 @@ h1 { margin: 0; font-size: 36px; }
   .filters { flex-wrap: nowrap; gap: 10px; margin-bottom: 28px; }
   .select-pill { flex: 1 1 0; min-width: 0; }
   .select-pill select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+  /* Dropdowns inside a form (e.g. the year) stay full width */
+  .field .select-pill, .field .select-pill select { width: 100%; }
 }
 
 .shelf-heading { margin: 0 0 24px; font-size: 26px; color: var(--ink); }
 
 .empty-state { text-align: center; color: var(--muted); padding: 64px 0; font-size: 16px; }
 .empty-state p { margin: 0 0 16px; }
+/* Every button, chip, dropdown and field is 44px tall (only the friend-name tag on cards is smaller). */
 .btn-pill {
-  padding: 9px 18px; border-radius: var(--radius); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 18px; border-radius: var(--radius); cursor: pointer;
   background: #fff; border: 1px solid #dddddd; font-size: 14px; color: var(--ink);
   transition: border-color .15s var(--ease), box-shadow .15s var(--ease);
 }
@@ -187,7 +191,7 @@ h1 { margin: 0; font-size: 36px; }
 .gate .link-btn { margin-top: 16px; padding-left: 0; }
 .btn-google {
   display: inline-flex; align-items: center; gap: 12px;
-  padding: 12px 20px; border-radius: var(--radius); cursor: pointer;
+  min-height: 44px; padding: 0 20px; border-radius: var(--radius); cursor: pointer;
   background: #fff; border: 1px solid #dadce0;
   font-size: 15px; font-weight: 500; color: var(--ink);
   box-shadow: 0 1px 2px rgba(0, 0, 0, .06);
@@ -343,13 +347,12 @@ dialog.sheet.open .sheet-inner { transform: translateX(0); }
   background: var(--bg); border-top: 1px solid var(--line);
 }
 .page-actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 632px; margin: 0 auto; }
-.page-actions-row .btn-pill { min-height: 48px; }
 .page-actions .flow-error { max-width: 632px; margin: 0 auto 10px; }
 
 /* × button, still used by the add-a-book flow */
 .close-btn {
   display: grid; place-items: center;
-  width: 32px; height: 32px; padding: 0; margin: 0 0 12px -6px;
+  width: 44px; height: 44px; padding: 0; margin: -6px 0 6px -12px; /* the icon stays where the 32px button had it */
   border: 0; border-radius: var(--radius); background: transparent; cursor: pointer;
   transition: background .15s var(--ease);
 }
