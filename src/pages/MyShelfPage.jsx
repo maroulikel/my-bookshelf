@@ -46,7 +46,7 @@ export default function MyShelfPage({ me, books, error, onOpen, onAdd, highlight
         <Button
           variant="fab"
           className={scrolled ? undefined : 'is-extended'}
-          icon={Add01Icon} iconSize={26} iconStroke={2.2}
+          icon={Add01Icon} iconSize={22} iconStroke={2.2}
           onClick={onAdd}
           aria-label={t('shelf.addBookFab')}
         >
