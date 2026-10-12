@@ -21,7 +21,7 @@
   height: 56px; min-width: 56px; padding: 0 15px; border-radius: 28px; border: 0; cursor: pointer;
   background: var(--ink); color: #fff; box-shadow: 0 6px 16px rgba(0, 0, 0, .25);
   align-items: center; justify-content: flex-start;
-  font: inherit; font-size: 15px; font-weight: 500; white-space: nowrap;
+  font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap;
   transition: transform .15s var(--ease), padding .25s var(--lift-ease);
 }
 .fab:active { transform: scale(.94); }
@@ -82,7 +82,7 @@ dialog.flow-dialog::backdrop { background: rgba(0, 0, 0, .4); }
 .step-dots li { width: 8px; height: 8px; border-radius: 50%; background: var(--line); transition: background .2s var(--ease), transform .2s var(--ease); }
 .step-dots li.is-done { background: #b0b0b0; }
 .step-dots li.is-current { background: var(--ink); transform: scale(1.2); }
-.flow-head-title { grid-column: 2; grid-row: 2; text-align: center; font-size: 13px; color: var(--muted); }
+.flow-head-title { grid-column: 2; grid-row: 2; text-align: center; font-size: 12px; color: var(--muted); }
 /* The crop page's own header: back arrow and a title, on one line */
 .flow-head-page-title { grid-column: 2; grid-row: 1; text-align: center; font-size: 16px; font-weight: 500; color: var(--ink); }
 .flow-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 20px 20px 24px; }
@@ -109,7 +109,7 @@ dialog.flow-dialog::backdrop { background: rgba(0, 0, 0, .4); }
 /* ---------- Photo step ---------- */
 /* Title, the tip right under it as a subtitle, examples, then the buttons. */
 .photo-step .flow-title { margin-bottom: 8px; }
-.flow-subtitle { margin: 0 0 20px; font-size: 15px; line-height: 1.5; color: var(--muted); }
+.flow-subtitle { margin: 0 0 20px; font-size: 16px; line-height: 1.5; color: var(--muted); }
 /* On a computer a photo can be dropped anywhere on the step. */
 .photo-step { border-radius: var(--radius); outline: 2px dashed transparent; outline-offset: 8px; transition: outline-color .15s var(--ease); }
 .photo-step.is-over { outline-color: var(--ink); }
@@ -118,7 +118,7 @@ dialog.flow-dialog::backdrop { background: rgba(0, 0, 0, .4); }
 .photo-examples { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .photo-example { margin: 0; }
 .photo-example > svg { display: block; width: 100%; height: auto; border-radius: 10px; }
-.photo-example figcaption { display: flex; align-items: flex-start; gap: 6px; margin-top: 8px; font-size: 13px; line-height: 1.4; color: var(--ink); }
+.photo-example figcaption { display: flex; align-items: flex-start; gap: 6px; margin-top: 8px; font-size: 12px; line-height: 1.4; color: var(--ink); }
 .ex-surface { fill: var(--surface); }
 .ex-surface-busy { fill: var(--example-wood); }
 .ex-seam { stroke: var(--example-wood-dark); stroke-width: 1.5; fill: none; }
@@ -186,12 +186,12 @@ dialog.flow-dialog::backdrop { background: rgba(0, 0, 0, .4); }
 /* Seasons: the chosen one is outlined, not filled (so it doesn't look like a main button).
    1.5px black: the 1px border plus a 0.5px inset ring, so the chip doesn't move when chosen. */
 .season-chips .chip.is-on { background: var(--bg); color: var(--ink); border-color: var(--ink); box-shadow: inset 0 0 0 0.5px var(--ink); }
-.chip-small { padding: 6px 12px; font-size: 13px; }
+.chip-small { padding: 6px 12px; font-size: 12px; }
 
 /* ---------- Form fields ---------- */
 .field { display: block; margin: 0 0 18px; padding: 0; border: 0; min-width: 0; }
-.field-label { display: block; margin: 0 0 6px; padding: 0; font-size: 13px; font-weight: 500; color: var(--ink); }
-.field-hint { display: block; margin: -2px 0 6px; font-size: 13px; color: var(--muted); }
+.field-label { display: block; margin: 0 0 6px; padding: 0; font-size: 14px; font-weight: 500; color: var(--ink); }
+.field-hint { display: block; margin: -2px 0 6px; font-size: 12px; color: var(--muted); }
 .field input, .field textarea {
   width: 100%; font: inherit; font-size: 16px; color: var(--ink); /* 16px: no zoom-on-focus on iPhone */
   padding: 10px 14px; border: 1px solid #dddddd; border-radius: var(--radius); background: #fff;
@@ -206,7 +206,7 @@ dialog.flow-dialog::backdrop { background: rgba(0, 0, 0, .4); }
   background: var(--surface); border-color: var(--line); color: var(--muted);
   -webkit-text-fill-color: var(--muted); opacity: 1; cursor: default;
 }
-.field-error { display: block; margin-top: 6px; font-size: 13px; color: #c13515; }
+.field-error { display: block; margin-top: 6px; font-size: 14px; color: #c13515; }
 .field .select-pill select { min-width: 160px; font-size: 16px; }
 
 /* ---------- When did you read it? ---------- */
@@ -233,8 +233,8 @@ dialog.confirm {
 }
 dialog.confirm::backdrop { background: rgba(0, 0, 0, .4); }
 .confirm-inner { padding: 24px; }
-.confirm-title { margin: 0; font-family: var(--serif); font-weight: 400; font-synthesis: none; font-size: 22px; line-height: 1.25; }
-.confirm-text { margin: 10px 0 0; color: var(--muted); font-size: 15px; }
+.confirm-title { margin: 0; font-family: var(--serif); font-weight: 400; font-synthesis: none; font-size: 24px; line-height: 1.2; }
+.confirm-text { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
 .confirm-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
 
 /* ---------- Step 4: reading the details, and approving them ---------- */
@@ -246,13 +246,13 @@ dialog.confirm::backdrop { background: rgba(0, 0, 0, .4); }
 .review-covers { grid-template-columns: repeat(2, minmax(0, 160px)); }
 .review-covers.single { grid-template-columns: minmax(0, 160px); }
 .review-note { margin: 0 0 16px; }
-.review-title { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 28px; line-height: 1.2; text-wrap: balance; }
+.review-title { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 24px; line-height: 1.2; text-wrap: balance; }
 .review-author { margin: 6px 0 0; font-size: 16px; color: var(--muted); }
 .review-facts { display: grid; gap: 10px; margin: 20px 0; padding: 16px 0; border-block: 1px solid var(--line); }
 .review-facts div { display: grid; grid-template-columns: 110px 1fr; gap: 12px; }
-.review-facts dt { font-size: 13px; color: var(--muted); }
+.review-facts dt { font-size: 12px; color: var(--muted); }
 .review-facts dd { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
-.review-summary { margin: 0; font-size: 15px; line-height: 1.65; white-space: pre-line; }
+.review-summary { margin: 0; font-size: 16px; line-height: 1.65; white-space: pre-line; }
 .review-edit { margin-top: 22px; }
 
 /* ChoiceChips (Field.jsx): a radio button inside each chip; 44px tall to tap; focus ring on the chip */

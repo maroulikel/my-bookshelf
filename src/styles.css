@@ -73,7 +73,7 @@ button { font: inherit; color: inherit; }
   width: 36px; height: 36px; border-radius: 50%; overflow: hidden;
   display: grid; place-items: center;
   background: var(--surface); border: 1px solid var(--line);
-  font-size: 15px; font-weight: 500; color: var(--ink);
+  font-size: 14px; font-weight: 500; color: var(--ink);
   transition: box-shadow .2s var(--ease);
 }
 @media (hover: hover) { .avatar:hover .avatar-face { box-shadow: var(--shadow-soft); } }
@@ -87,7 +87,7 @@ button { font: inherit; color: inherit; }
 .tabs { display: flex; gap: 28px; }
 .tab {
   position: relative; display: inline-block; padding: 10px 0 12px;
-  font-size: 15px; color: var(--muted); text-decoration: none; white-space: nowrap;
+  font-size: 14px; color: var(--muted); text-decoration: none; white-space: nowrap;
   transition: color .15s var(--ease);
 }
 .tab:hover { color: var(--ink); }
@@ -126,8 +126,9 @@ h1, .subtitle, .t-title, .d-title, .ph .ph-t, .shelf-heading {
   line-height: 1.2; letter-spacing: .01em;
 }
 .t-title, .d-title { text-wrap: balance; } /* avoid a lone word on the second line */
-h1 { margin: 0; font-size: 36px; }
-.shelf-title { font-size: 26px; } /* your shelf's title: the section-title size */
+/* Type scale. Titles: 32 / 24 / 18 / 16. Text: 16 / 14 / 12. */
+h1 { margin: 0; font-size: 32px; }
+.shelf-title { font-size: 24px; } /* your shelf's title: the section-title size */
 .subtitle { margin: 6px 0 0; font-size: 16px; color: var(--muted); }
 /* Small text button (sign out) */
 .link-btn {
@@ -166,12 +167,12 @@ h1 { margin: 0; font-size: 36px; }
   .field .select-pill, .field .select-pill select { width: 100%; }
 }
 
-.shelf-heading { margin: 0 0 24px; font-size: 26px; color: var(--ink); }
+.shelf-heading { margin: 0 0 24px; font-size: 24px; color: var(--ink); }
 
 /* Empty screens (EmptyState.jsx): a small 3D drawing, a title, a line and the next step */
 .empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 40px 0 56px; }
 .empty-art { width: 220px; max-width: 70%; height: auto; margin-bottom: 20px; }
-.empty-title { margin: 0; font-family: var(--serif); font-weight: 400; font-synthesis: none; font-size: 26px; line-height: 1.2; color: var(--ink); }
+.empty-title { margin: 0; font-family: var(--serif); font-weight: 400; font-synthesis: none; font-size: 24px; line-height: 1.2; color: var(--ink); }
 .empty-text { margin: 8px 0 0; max-width: 30em; font-size: 16px; line-height: 1.45; color: var(--muted); }
 .empty-action { margin-top: 24px; }
 
@@ -221,14 +222,14 @@ h1 { margin: 0; font-size: 36px; }
   max-width: calc(560px + 2 * var(--gutter));
 }
 .gate .subtitle { margin-bottom: 32px; }
-.gate-text { margin: 24px 0 8px; font-size: 18px; line-height: 1.5; color: var(--ink); max-width: 30em; }
+.gate-text { margin: 24px 0 8px; font-size: 16px; line-height: 1.5; color: var(--ink); max-width: 30em; }
 .gate-note { margin: 12px 0 0; font-size: 14px; color: var(--muted); }
 .gate .link-btn { margin-top: 16px; padding-left: 0; }
 .btn-google {
   display: inline-flex; align-items: center; gap: 12px;
   min-height: 44px; padding: 0 20px; border-radius: var(--radius); cursor: pointer;
   background: #fff; border: 1px solid #dadce0;
-  font-size: 15px; font-weight: 500; color: var(--ink);
+  font-size: 14px; font-weight: 500; color: var(--ink);
   box-shadow: 0 1px 2px rgba(0, 0, 0, .06);
   transition: box-shadow .2s var(--ease), background .2s var(--ease);
 }
@@ -304,10 +305,10 @@ main { padding-bottom: 56px; outline: none; }
   cursor: pointer;
 }
 .meta { margin: 4px 0 0; font-size: 14px; line-height: 1.35; color: #707070; }
-.cats { margin: 2px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.cats { margin: 2px 0 0; font-size: 12px; line-height: 1.4; color: var(--muted); }
 /* Whose book it is (Friends tab): a quiet tag at the bottom of the card */
 .owner-wrap { margin: 8px 0 0; }
-.owner { display: inline-block; max-width: 100%; padding: 2px 8px; border-radius: var(--radius); background: var(--surface); font-size: 13px; line-height: 1.4; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
+.owner { display: inline-block; max-width: 100%; padding: 2px 8px; border-radius: var(--radius); background: var(--surface); font-size: 12px; line-height: 1.4; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
 
 /* Placeholder cover (when an image is missing) */
 .ph {
@@ -365,7 +366,7 @@ dialog.sheet.open .sheet-inner { transform: translateX(0); }
   display: inline-flex; align-items: center; gap: 6px;
   min-height: 44px; padding: 0 14px 0 8px;
   border: 0; border-radius: var(--radius); background: transparent; color: var(--ink);
-  font: inherit; font-size: 15px; cursor: pointer;
+  font: inherit; font-size: 14px; cursor: pointer;
   transition: background .15s var(--ease);
 }
 .back-btn svg { flex: none; }
@@ -404,10 +405,10 @@ dialog.sheet.open .sheet-inner { transform: translateX(0); }
 /* The frame's own box-shadow is drawn outside it, so overflow: hidden here only rounds the image. */
 .d-covers .frame { aspect-ratio: 2 / 3; border-radius: var(--book-radius); overflow: hidden; background: var(--surface); box-shadow: var(--book-shadow); }
 .d-covers .frame img, .d-covers .frame .ph { width: 100%; height: 100%; object-fit: cover; }
-.d-covers figcaption { margin-top: 8px; font-size: 13px; color: var(--muted); text-align: center; }
+.d-covers figcaption { margin-top: 8px; font-size: 12px; color: var(--muted); text-align: center; }
 
-.d-title { margin: 0; font-size: 26px; }
-.d-sub { margin: 4px 0 0; font-size: 15px; color: var(--muted); }
+.d-title { margin: 0; font-size: 24px; }
+.d-sub { margin: 4px 0 0; font-size: 16px; color: var(--muted); }
 .d-read { margin-top: 12px; font-size: 14px; }   /* when I read it; the <hr> below sets it apart */
 .d-from { margin: 6px 0 0; font-size: 14px; color: var(--muted); font-style: italic; }  /* "From Chrisanthi's bookshelf" */
 .sheet hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
@@ -451,7 +452,7 @@ dialog.sheet.open .sheet-inner { transform: translateX(0); }
 /* Invite link */
 .invite-fresh { margin: 0; padding: 16px; border-radius: var(--radius); background: var(--surface); }
 /* One line, cut with … (Copy copies the whole link) */
-.invite-link { margin: 0 0 12px; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.invite-link { margin: 0 0 12px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .share-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
 /* The ready link: Copy and Share fill the row together, each label on one line */
 .invite-fresh .share-buttons > * { flex: 1 1 auto; white-space: nowrap; }
@@ -463,6 +464,6 @@ dialog.sheet.open .sheet-inner { transform: translateX(0); }
 .row-main { min-width: 0; flex: 1 1 240px; }
 .row-title { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
 .row-you { color: var(--muted); }
-.row-meta { margin: 4px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+.row-meta { margin: 4px 0 0; font-size: 12px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
 .row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .row-actions .link-btn { padding-left: 0; }
