@@ -259,7 +259,7 @@ export default function App() {
         <Route path="/profile" element={<ProfilePage me={me} email={session?.user?.email} onSave={saveMyProfile} />} />
         <Route
           path="/invites"
-          element={<InvitesPage me={me} profiles={profiles} onToast={showToast} onMembersChanged={() => setReloadKey((k) => k + 1)} />}
+          element={<InvitesPage me={me} onToast={showToast} onMembersChanged={() => setReloadKey((k) => k + 1)} />}
         />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

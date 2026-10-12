@@ -4,22 +4,17 @@ import { APP_NAME_AFTER_SE } from '../config.js';
 import Button from '../components/Button.jsx';
 import { Checkbox } from '../components/Field.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
-import {
-  createInvite, listInvites, listMembers, removeMember, inviteUrl,
-} from '../lib/invites.js';
+import { myInvite, listMembers, removeMember, inviteUrl } from '../lib/invites.js';
 
-const DAY = 24 * 60 * 60 * 1000;
 // remove-member error codes with their own message (members.errors.*)
 const REMOVE_ERRORS = ['not_signed_in', 'not_allowed', 'cannot_remove_self', 'not_a_member'];
 
-// "/invites" (every member): a link ready to copy or share (your newest unused one, or a new one),
-// and your invitations with their status. Admins also see the members, with removing someone
-// (the database checks admin itself).
-export default function InvitesPage({ me, profiles, onToast, onMembersChanged }) {
+// "/invites" (every member): your invite link, always the same, to copy or share with as many
+// friends as you like. Admins also see the members, with removing someone (the database checks
+// admin itself).
+export default function InvitesPage({ me, onToast, onMembersChanged }) {
   const { t, lang } = useI18n();
-  const [creating, setCreating] = useState(false);
-  const [readyToken, setReadyToken] = useState(null); // the link shown at the top
-  const [invites, setInvites] = useState(null);
+  const [token, setToken] = useState(null);
   const [members, setMembers] = useState(null);
   const [error, setError] = useState(null);
   const errorRef = useRef(null);
@@ -29,48 +24,22 @@ export default function InvitesPage({ me, profiles, onToast, onMembersChanged })
   const [deleteBooks, setDeleteBooks] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    try {
-      const [inv, mem] = await Promise.all([listInvites(), me.is_admin ? listMembers() : null]);
-      setInvites(inv);
-      setMembers(mem);
-      return inv;
-    } catch (e) {
-      setError(t('invites.error', { message: e.message || String(e) }));
-      return null;
-    }
-  }, [t, me.is_admin]);
+  const loadMembers = useCallback(async () => {
+    if (!me.is_admin) return;
+    try { setMembers(await listMembers()); } catch (e) { setError(t('invites.error', { message: e.message || String(e) })); }
+  }, [me.is_admin, t]);
 
-  const newLink = useCallback(async () => {
-    setCreating(true);
-    setError(null);
-    try {
-      const inv = await createInvite();
-      setReadyToken(inv.token);
-      await load();
-    } catch (err) {
-      setError(err.message === 'too_many_pending' ? t('invites.tooMany') : t('invites.error', { message: err.message || String(err) }));
-    } finally {
-      setCreating(false);
-    }
-  }, [load, t]);
-
-  // On opening: show the newest unused link, or make one. (Once per visit, even when React runs
-  // effects twice in development.)
-  const started = useRef(false);
   useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    load().then((inv) => {
-      if (!inv) return;
-      const pending = inv.find((i) => i.status === 'pending');
-      if (pending) setReadyToken(pending.token);
-      else newLink();
-    });
-  }, [load, newLink]);
+    let cancelled = false;
+    myInvite().then(
+      (tk) => { if (!cancelled) setToken(tk); },
+      (e) => { if (!cancelled) setError(t('invites.error', { message: e.message || String(e) })); },
+    );
+    loadMembers();
+    return () => { cancelled = true; };
+  }, [loadMembers, t]);
 
   const date = (iso) => new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso));
-  const nameOf = (id) => profiles?.find((p) => p.id === id)?.display_name || members?.find((m) => m.user_id === id)?.display_name;
 
   const confirmRemove = async () => {
     setBusy(true);
@@ -78,7 +47,7 @@ export default function InvitesPage({ me, profiles, onToast, onMembersChanged })
       await removeMember(removing.user_id, deleteBooks);
       onToast(deleteBooks ? t('members.removedWithBooks') : t('members.removed'));
       setRemoving(null);
-      await load();
+      await loadMembers();
       onMembersChanged();
     } catch (err) {
       setRemoving(null);
@@ -86,23 +55,13 @@ export default function InvitesPage({ me, profiles, onToast, onMembersChanged })
       if (code === 'photos_not_deleted' || code === 'books_not_deleted') {
         // Removed, but some books/photos are left (hidden from everyone).
         setError(t('members.errors.partial'));
-        await load();
+        await loadMembers();
         onMembersChanged();
       } else if (REMOVE_ERRORS.includes(code)) setError(t(`members.errors.${code}`));
       else setError(t('invites.error', { message: code || String(err) }));
     } finally {
       setBusy(false);
     }
-  };
-
-  const status = (inv) => {
-    if (inv.status === 'used') {
-      const name = nameOf(inv.used_by);
-      return name ? t('invites.status.used', { name }) : t('invites.status.usedUnknown');
-    }
-    if (inv.status !== 'pending') return t(`invites.status.${inv.status}`);
-    const left = Date.parse(inv.expires_at) - Date.now();
-    return left < DAY ? t('invites.status.pendingToday') : t('invites.status.pending', { count: Math.ceil(left / DAY) });
   };
 
   return (
@@ -112,67 +71,42 @@ export default function InvitesPage({ me, profiles, onToast, onMembersChanged })
         <p className="subtitle">{t('invites.intro')}</p>
       </div>
 
-      <section className="invite-fresh" aria-live="polite" aria-busy={!readyToken}>
-        {readyToken ? (
+      <section className="invite-fresh" aria-busy={!token && !error}>
+        {token ? (
           <>
             <p className="invite-fresh-title">{t('invites.ready')}</p>
-            <p className="invite-link">{inviteUrl(readyToken)}</p>
-            <ShareButtons token={readyToken} />
+            <p className="invite-link">{inviteUrl(token)}</p>
+            <ShareButtons token={token} />
           </>
-        ) : (
+        ) : !error && (
           <p className="invite-fresh-title">{t('invites.preparing')}</p>
         )}
       </section>
-      {readyToken && (
-        <Button variant="link" className="invite-another" onClick={() => { if (!creating) newLink(); }} aria-busy={creating}>
-          {creating ? t('invites.creating') : t('invites.another')}
-        </Button>
-      )}
       {error && <p ref={errorRef} className="flow-error" role="alert">{error}</p>}
 
-      <section className="invites-section">
-        <h2 className="shelf-heading">{t('invites.listTitle')}</h2>
-        {invites && !invites.length && <p className="flow-note">{t('invites.empty')}</p>}
-        <ul className="row-list">
-          {(invites || []).map((inv) => (
-            <li key={inv.token} className={`row-item is-${inv.status}`}>
-              <div className="row-main">
-                <p className="row-title">{t('invites.created', { date: date(inv.created_at) })}</p>
-                <p className={`row-status is-${inv.status}`}>{status(inv)}</p>
-              </div>
-              {inv.status === 'pending' && (
-                <div className="row-actions">
-                  <ShareButtons token={inv.token} compact />
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
-
       {me.is_admin && (
-      <section className="invites-section">
-        <h2 className="shelf-heading">{t('members.title')}</h2>
-        <ul className="row-list">
-          {(members || []).map((m) => (
-            <li key={m.user_id} className="row-item">
-              <div className="row-main">
-                <p className="row-title">
-                  {m.display_name || m.email}
-                  {m.user_id === me.id && <span className="row-you"> ({t('members.you')})</span>}
-                </p>
-                <p className="row-meta">{m.email}</p>
-                <p className="row-meta">{t('members.joined', { date: date(m.joined_at) })} · {t('books.count', { count: Number(m.books) })}</p>
-              </div>
-              {m.user_id !== me.id && (
-                <div className="row-actions">
-                  <Button variant="danger-quiet" onClick={() => { setDeleteBooks(false); setRemoving(m); }}>{t('members.remove')}</Button>
+        <section className="invites-section">
+          <h2 className="shelf-heading">{t('members.title')}</h2>
+          <ul className="row-list">
+            {(members || []).map((m) => (
+              <li key={m.user_id} className="row-item">
+                <div className="row-main">
+                  <p className="row-title">
+                    {m.display_name || m.email}
+                    {m.user_id === me.id && <span className="row-you"> ({t('members.you')})</span>}
+                  </p>
+                  <p className="row-meta">{m.email}</p>
+                  <p className="row-meta">{t('members.joined', { date: date(m.joined_at) })} · {t('books.count', { count: Number(m.books) })}</p>
                 </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
+                {m.user_id !== me.id && (
+                  <div className="row-actions">
+                    <Button variant="danger-quiet" onClick={() => { setDeleteBooks(false); setRemoving(m); }}>{t('members.remove')}</Button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <ConfirmDialog
@@ -195,7 +129,7 @@ export default function InvitesPage({ me, profiles, onToast, onMembersChanged })
 // Copy link, and Share (the phone's share sheet: Viber, WhatsApp, Messenger…). Without a share
 // sheet (most computers) Share copies the message instead. The label says what happened for a
 // moment, in place.
-function ShareButtons({ token, compact = false }) {
+function ShareButtons({ token }) {
   const { t } = useI18n();
   const [done, setDone] = useState(null); // 'copied' | null
   const link = inviteUrl(token);
@@ -218,9 +152,9 @@ function ShareButtons({ token, compact = false }) {
   };
 
   return (
-    <div className={`share-buttons${compact ? ' is-compact' : ''}`}>
+    <div className="share-buttons">
       <Button onClick={() => copy(link)}>{done === 'copied' ? t('invites.copied') : t('invites.copy')}</Button>
-      <Button variant={compact ? 'pill' : 'primary'} onClick={share}>{t('invites.share')}</Button>
+      <Button variant="primary" onClick={share}>{t('invites.share')}</Button>
     </div>
   );
 }

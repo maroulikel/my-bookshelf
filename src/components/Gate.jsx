@@ -51,7 +51,8 @@ export function InviteOnly({ email, onSignOut }) {
 
 // An invite link (/invite/<token>): who sent it, then "Continue with Google"; once signed in,
 // which account they're using and "Accept invite" (or switch to another Google account), so a
-// work account doesn't join by mistake. A link that no longer works says who to ask instead.
+// work account doesn't join by mistake. A link that doesn't work (unknown, or shared by someone
+// who is no longer a member) says to ask for a new one.
 //   onSignIn(): Google sign-in coming back here;  onSwitchAccount(): sign out and sign in again
 //   onJoined(): they're in (joined now, or were a member already)
 export function InviteGate({ token, signedIn, email, onSignIn, onSwitchAccount, onJoined, busy }) {
@@ -90,7 +91,7 @@ export function InviteGate({ token, signedIn, email, onSignIn, onSwitchAccount, 
       ) : info.error ? (
         <p className="gate-text" role="alert">{t('invite.error', { message: info.error })}</p>
       ) : invalid ? (
-        <p className="gate-text" role="alert">{inviter ? t('invite.invalid', { name: inviter }) : t('invite.invalidNoName')}</p>
+        <p className="gate-text" role="alert">{t('invite.invalidNoName')}</p>
       ) : (
         <>
           <p className="gate-text">{inviter ? t('invite.intro', { name: inviter, in: APP_NAME_AFTER_SE }) : t('invite.introNoName', { in: APP_NAME_AFTER_SE })}</p>

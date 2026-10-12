@@ -216,29 +216,14 @@
   },
   "invites": {
     "title": "Invite friends",
-    "intro": "Send the link to one friend. It works once and expires after 14 days.",
-    "creating": "Creating…",
-    "ready": "Your link is ready",
+    "intro": "Send your link to as many friends as you like. It’s always the same.",
+    "ready": "Your link",
     "preparing": "Getting your link ready…",
-    "another": "New link for another friend",
     "copy": "Copy link",
     "copied": "Link copied",
     "share": "Share",
     "shareText": "Σε προσκαλώ {in}, τη βιβλιοπαρέα μας 📚 {link}",
-    "listTitle": "Your invites",
-    "empty": "You haven’t made any invites yet.",
-    "created": "Created {date}",
-    "status": {
-      "pending_one": "Pending · expires in {count} day",
-      "pending_other": "Pending · expires in {count} days",
-      "pendingToday": "Pending · expires today",
-      "used": "Used by {name}",
-      "usedUnknown": "Used",
-      "expired": "Expired",
-      "revoked": "Revoked"
-    },
     "keep": "Back",
-    "tooMany": "You already have 20 pending invites. You can make a new one once one is used or expires.",
     "error": "Something went wrong: {message}. Please try again."
   },
   "members": {
@@ -269,8 +254,7 @@
     "accepting": "Joining…",
     "otherAccount": "Use a different Google account",
     "notYou": "Not the right account? You can sign in with another one.",
-    "invalid": "This invite link is no longer valid. Ask {name} for a new one.",
-    "invalidNoName": "This invite link is no longer valid. Ask whoever sent it for a new one.",
+    "invalidNoName": "This invite link doesn’t work. Ask a friend who’s already in to send you theirs.",
     "error": "We couldn’t check the invite: {message}. Please try again shortly."
   },
   "welcome": {

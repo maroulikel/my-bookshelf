@@ -1,8 +1,8 @@
 import { supabase } from './supabase.js';
 
-// Invites and members (Phase 5). Creating, revoking and listing go through database functions
-// that check the caller is an admin; removing a member goes through the remove-member Edge
-// Function. Joining goes through redeem_invite, which uses each link only once.
+// Invites and members (Phase 5). Every member has one invite link (my_invite) that never expires
+// and works for many friends; joining goes through redeem_invite. Listing members (list_members)
+// and removing them (the remove-member Edge Function) check the caller is an admin.
 
 const PENDING_KEY = 'bookshelf:invite';
 
@@ -26,7 +26,7 @@ export function forgetInvite() {
   try { sessionStorage.removeItem(PENDING_KEY); localStorage.removeItem(PENDING_KEY); } catch { /* ignore */ }
 }
 
-// { status: 'valid' | 'used' | 'expired' | 'revoked' | 'unknown', inviter } (no sign-in needed).
+// { status: 'valid' | 'unknown', inviter } (no sign-in needed).
 export async function inviteInfo(token) {
   const { data, error } = await supabase.rpc('invite_info', { p_token: token });
   if (error) throw error;
@@ -34,36 +34,23 @@ export async function inviteInfo(token) {
   return { status: row?.status || 'unknown', inviter: row?.inviter || '' };
 }
 
-// 'joined' | 'already_member' | 'used' | 'expired' | 'revoked' | 'unknown'
+// 'joined' | 'already_member' | 'unknown'
 export async function redeemInvite(token) {
   const { data, error } = await supabase.rpc('redeem_invite', { p_token: token });
   if (error) throw error;
   return data;
 }
 
-// ----- Making and listing invites (any member) -----
+// ----- Your invite link (any member) -----
 
-export async function createInvite() {
-  const { data, error } = await supabase.rpc('create_invite');
-  if (error) {
-    if (error.hint === 'too_many_pending' || /too many pending/i.test(error.message)) throw new Error('too_many_pending');
-    throw error;
-  }
-  return Array.isArray(data) ? data[0] : data; // { token, expires_at }
-}
-
-// Newest first, each with its status: 'pending' | 'used' | 'expired' | 'revoked'.
-export async function listInvites() {
-  const { data, error } = await supabase.from('invites')
-    .select('token, created_at, expires_at, used_by, used_at, revoked_at')
-    .order('created_at', { ascending: false });
+// Your link's token: always the same, never expires, works for as many friends as you like.
+export async function myInvite() {
+  const { data, error } = await supabase.rpc('my_invite');
   if (error) throw error;
-  const now = Date.now();
-  return data.map((i) => ({
-    ...i,
-    status: i.revoked_at ? 'revoked' : i.used_at ? 'used' : Date.parse(i.expires_at) <= now ? 'expired' : 'pending',
-  }));
+  return data;
 }
+
+// ----- Members (admins) -----
 
 // [{ user_id, display_name, email, joined_at, books, is_admin }]
 export async function listMembers() {

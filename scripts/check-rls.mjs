@@ -144,7 +144,8 @@ if (adminId) {
 
 // ---------------------------------------------------------------------------
 // Phase 5: invites and members. One transaction (rolled back at the end) with made-up accounts:
-// a non-admin member, two newcomers (A, B) and an anonymous visitor.
+// a non-admin member, two newcomers (A, B) and an anonymous visitor. Each member has one link
+// that never expires and works for many friends.
 // ---------------------------------------------------------------------------
 if (adminId) {
   console.log('\n— Phase 5: invites and members (made-up accounts, rolled back)');
@@ -170,65 +171,48 @@ if (adminId) {
     await client.query(`insert into public.members (user_id) values ($1)`, [memberId]);
     await client.query(`insert into public.profiles (id, display_name, shelf_title_el, shelf_title_en) values ($1, 'Member', 'Η βιβλιοθήκη μου', 'My bookshelf')`, [memberId]);
 
-    // Admin: create an invite.
+    // Everyone has one link: always the same.
     await become('authenticated', adminId);
-    const token = await value(`select token from public.create_invite('Για τον έλεγχο')`);
-    check(typeof token === 'string' && /^[A-Za-z0-9_-]{43}$/.test(token), `admin can create an invite (43-character URL-safe token)`);
-    check(Number(await value('select count(*) from public.invites')) >= 1, 'admin can read invites');
+    const token = await value('select public.my_invite()');
+    check(/^[A-Za-z0-9_-]{43}$/.test(String(token)), 'admin gets an invite link (43-character URL-safe token)');
+    check(await value('select public.my_invite()') === token, 'asking again gives the same link');
 
-    // Any member can invite and sees only their own invitations; managing members is admin-only.
+    // A non-admin member has their own link, sees only their own, and can't manage members.
     await become('authenticated', memberId);
-    const memberToken = await value(`select token from public.create_invite('x')`);
-    check(/^[A-Za-z0-9_-]{43}$/.test(String(memberToken)), 'member (not admin) can create an invite');
-    check(Number(await value('select count(*) from public.invites')) === 1, "member sees only their own invites");
-    check(Number(await value('select count(*) from public.invites where token = $1', [token])) === 0, "member cannot read someone else's invite");
-    check(String(await value('select public.revoke_invite($1)', [token])).startsWith('blocked'), 'nobody can revoke invites (no such function)');
+    const memberToken = await value('select public.my_invite()');
+    check(/^[A-Za-z0-9_-]{43}$/.test(String(memberToken)) && memberToken !== token, 'member (not admin) gets their own link');
+    check(Number(await value('select count(*) from public.invites where token = $1', [token])) === 0, "member cannot read someone else's link");
     check(String(await value(`insert into public.invites (created_by) values ($1) returning token`, [memberId])).startsWith('blocked'), 'member cannot write invites directly');
     check(String(await value('select count(*) from public.list_members()')).startsWith('blocked'), 'member (not admin) cannot list members');
     check(String(await value('insert into public.members (user_id) values ($1) returning user_id', [newB])).startsWith('blocked'), 'member (not admin) cannot add members directly');
     check(String(await value('delete from public.members where user_id = $1 returning user_id', [adminId])).startsWith('blocked') || (await value('select count(*) from public.members where user_id = $1', [adminId])) === '1', 'member (not admin) cannot remove members directly');
 
-    // Anonymous visitor: may only ask who sent a link and whether it works.
+    // Anonymous visitor: may only ask who shared a link and whether it works.
     await become('anon');
     const info = await value(`select status || ' / ' || coalesce(inviter, '') from public.invite_info($1)`, [token]);
-    check(String(info).startsWith('valid / '), `anyone with the link sees it is valid and who sent it (${info})`);
+    check(String(info).startsWith('valid / '), `anyone with the link sees it works and who shared it (${info})`);
     check(String(await value(`select status from public.invite_info('not-a-real-token')`)) === 'unknown', 'a made-up link shows as unknown');
-    check(String(await value('select public.redeem_invite($1)', [token])).startsWith('blocked'), 'not signed in: cannot redeem');
-    check(String(await value(`select token from public.create_invite('x')`)).startsWith('blocked'), 'not signed in: cannot create invites');
+    check(String(await value('select public.redeem_invite($1)', [token])).startsWith('blocked'), 'not signed in: cannot join');
+    check(String(await value('select public.my_invite()')).startsWith('blocked'), 'not signed in: has no link');
     check(String(await value('select count(*) from public.invites')).startsWith('blocked'), 'not signed in: cannot read invites');
 
-    // Newcomer A joins with the link.
+    // Newcomers A and B both join with the same link.
     await become('authenticated', newA);
+    check(String(await value('select public.my_invite()')).startsWith('blocked'), 'not a member yet: has no link');
     check(await value('select public.redeem_invite($1)', [token]) === 'joined', 'newcomer A can join with the link');
     check(await value('select public.is_member()') === true, 'newcomer A is now a member');
     check(await value('select display_name from public.profiles where id = $1', [newA]) === 'Χρυσάνθη', 'A got a starting profile from their Google first name');
     check(await value('select onboarded_at from public.profiles where id = $1', [newA]) === null, 'A still has to see the welcome screen');
-
-    // Newcomer B can't reuse it.
     await become('authenticated', newB);
-    check(await value('select public.redeem_invite($1)', [token]) === 'used', 'newcomer B cannot use the same link again');
-    check(await value('select public.is_member()') === false, 'newcomer B is not a member');
+    check(await value('select public.redeem_invite($1)', [token]) === 'joined', 'newcomer B can join with the same link');
+    check(await value('select public.is_member()') === true, 'newcomer B is now a member');
+    check(await value('select public.redeem_invite($1)', [token]) === 'already_member', 'a member opening a link is just let in');
 
-    // Already a member: let in, invite not used up.
-    await become('authenticated', adminId);
-    check(Number(await value('select count(*) from public.invites where token = $1', [memberToken])) === 0, "admin doesn't see other members' invites either");
-    const token2 = await value(`select token from public.create_invite(null)`);
-    check(await value('select public.redeem_invite($1)', [token2]) === 'already_member', 'a member opening a link is just let in');
-    check(await value('select used_at from public.invites where token = $1', [token2]) === null, '…and the link is not used up');
-    check(await value('select used_by::text from public.invites where token = $1', [token]) === newA, 'the used link shows who used it');
-
-    // Expired links.
+    // A removed member's link stops working.
     await become('postgres');
-    const token3 = await value(`insert into public.invites (created_by, expires_at) values ($1, now() - interval '1 minute') returning token`, [adminId]);
-    await become('authenticated', newB);
-    check(await value('select public.redeem_invite($1)', [token3]) === 'expired', 'an expired link cannot be used');
-
-    // At most 20 pending invites.
-    await become('authenticated', adminId);
-    let made = 0;
-    for (let i = 0; i < 25; i++) if (!String(await value(`select token from public.create_invite(null)`)).startsWith('blocked')) made++;
-    const pendingNow = Number(await value(`select count(*) from public.invites where used_at is null and revoked_at is null and expires_at > now()`));
-    check(pendingNow === 20, `no more than 20 pending invites (${pendingNow} pending after trying 25 more)`);
+    await client.query('delete from public.members where user_id = $1', [memberId]);
+    await become('anon');
+    check(String(await value(`select status from public.invite_info($1)`, [memberToken])) === 'unknown', "a removed member's link no longer works");
 
     // A removed member's books disappear for everyone.
     await become('authenticated', newA);
@@ -239,7 +223,7 @@ if (adminId) {
     await become('postgres');
     await client.query('delete from public.members where user_id = $1', [newA]);
     await become('authenticated', adminId);
-    check(Number(await value('select count(*) from public.books where owner_id = $1', [newA])) === 0, "after removal, nobody sees their books");
+    check(Number(await value('select count(*) from public.books where owner_id = $1', [newA])) === 0, 'after removal, nobody sees their books');
     await become('authenticated', newA);
     check(await value('select public.is_member()') === false, 'the removed member has no access');
   } finally {
