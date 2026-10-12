@@ -37,5 +37,5 @@ Reuse or extend what exists; only build new when nothing here covers it.
 | `DetailsStep` | src/components/addbook/DetailsStep.jsx | error | — | typed in by hand otherwise, and used for editing a book later. | — |
 | `PhotoExamples` | src/components/addbook/PhotoExamples.jsx | — | — | `kind`: 'front' (a cover with title and picture) | 'back' (a cover with text and a barcode). | — |
 | `PhotoStep` | src/components/addbook/PhotoStep.jsx | — | — | (to take or choose another); then Edit | Delete replace the take / choose buttons. | — |
-| `ReviewStep` | src/components/addbook/ReviewStep.jsx | — | — | one tap (the Save button) or to change (opens the same details as an editable form). | — |
+| `ReviewStep` | src/components/addbook/ReviewStep.jsx | — | — | (the Save button) or to change (opens the same details as an editable form). | — |
 | `WhenStep` | src/components/addbook/WhenStep.jsx | — | — | season (or "I don't remember"), and a live preview. | — |
