@@ -1,11 +1,12 @@
 import { useEffect, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useI18n } from '../i18n/index.jsx';
 import { categoryLabel } from '../i18n/categories.js';
 import { sortByMostRecentlyRead } from '../lib/reading.js';
 import { TABPANEL_ID } from '../components/Tabs.jsx';
 import BookGrid from '../components/BookGrid.jsx';
 import Button from '../components/Button.jsx';
+import EmptyState from '../components/EmptyState.jsx';
 
 // "/friends" — every other member's books (never mine) in one grid, most recently read first,
 // each card naming the friend. Filtered by friend and category.
@@ -13,6 +14,7 @@ import Button from '../components/Button.jsx';
 export default function FriendsPage({ me, profiles, books, error, onOpen }) {
   const { t, lang } = useI18n();
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const collator = useMemo(() => new Intl.Collator(lang, { sensitivity: 'base' }), [lang]);
 
   const friends = useMemo(
@@ -77,13 +79,23 @@ export default function FriendsPage({ me, profiles, books, error, onOpen }) {
   let content;
   if (error) content = <p className="empty" role="alert">{t('books.loadError', { message: error })}</p>;
   else if (!books) content = <BookGrid books={[]} loading onOpen={onOpen} />;
-  else if (!friends.length) content = <p className="empty-state">{t('friends.noFriends')}</p>;
-  else if (!filtered.length) {
+  else if (!friends.length) {
     content = (
-      <div className="empty-state">
-        <p>{t('friends.noMatches')}</p>
-        <Button onClick={clearFilters}>{t('friends.clearFilters')}</Button>
-      </div>
+      <EmptyState
+        scene="friends"
+        title={t('friends.noFriendsTitle')}
+        text={t('friends.noFriends')}
+        action={<Button variant="primary" onClick={() => navigate('/account')}>{t('friends.inviteFriends')}</Button>}
+      />
+    );
+  } else if (!filtered.length) {
+    content = (
+      <EmptyState
+        scene="search"
+        title={t('friends.noMatchesTitle')}
+        text={t('friends.noMatches')}
+        action={<Button onClick={clearFilters}>{t('friends.clearFilters')}</Button>}
+      />
     );
   } else {
     content = <BookGrid books={filtered} onOpen={onOpen} ownerOf={(b) => nameById.get(b.owner_id)} />;

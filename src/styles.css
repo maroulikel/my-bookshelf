@@ -167,8 +167,41 @@ h1 { margin: 0; font-size: 36px; }
 
 .shelf-heading { margin: 0 0 24px; font-size: 26px; color: var(--ink); }
 
-.empty-state { text-align: center; color: var(--muted); padding: 64px 0; font-size: 16px; }
-.empty-state p { margin: 0 0 16px; }
+/* Empty screens (EmptyState.jsx): a small 3D drawing, a title, a line and the next step */
+.empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 40px 0 56px; }
+.empty-art { width: 220px; max-width: 70%; height: auto; margin-bottom: 20px; }
+.empty-title { margin: 0; font-family: var(--serif); font-weight: 400; font-synthesis: none; font-size: 26px; line-height: 1.2; color: var(--ink); }
+.empty-text { margin: 8px 0 0; max-width: 30em; font-size: 16px; line-height: 1.45; color: var(--muted); }
+.empty-action { margin-top: 24px; }
+
+/* Isometric drawings: each colour has a lit top, a front and a darker side (mixed towards ink). */
+.iso-cover-top { fill: var(--example-cover); }
+.iso-cover-front { fill: color-mix(in srgb, var(--example-cover) 88%, var(--ink)); }
+.iso-cover-side { fill: color-mix(in srgb, var(--example-cover) 65%, var(--ink)); }
+.iso-art-top { fill: var(--example-cover-art); }
+.iso-art-front { fill: color-mix(in srgb, var(--example-cover-art) 90%, var(--ink)); }
+.iso-art-side { fill: color-mix(in srgb, var(--example-cover-art) 70%, var(--ink)); }
+.iso-wood-top { fill: var(--example-wood); }
+.iso-wood-front { fill: var(--example-wood-dark); }
+.iso-wood-side { fill: color-mix(in srgb, var(--example-wood-dark) 75%, var(--ink)); }
+.iso-paper-top { fill: var(--example-cover-text); }
+.iso-paper-side { fill: color-mix(in srgb, var(--example-cover-text) 82%, var(--ink)); }
+.iso-band { fill: var(--example-cover-text); opacity: .85; }
+.iso-ground { fill: var(--example-shadow); opacity: .6; }
+.iso-slot { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.iso-sparkle { fill: var(--example-cover-art); }
+.iso-heart { fill: color-mix(in srgb, var(--example-cover-art) 80%, var(--bad)); }
+.iso-handle { fill: var(--ink); }
+.iso-lens { fill: var(--bg); opacity: .55; }
+.iso-lens-ring { fill: none; stroke: var(--ink); stroke-width: 7; }
+.iso-glint { fill: none; stroke: var(--bg); stroke-width: 3; stroke-linecap: round; }
+.iso-line { opacity: .7; }
+
+/* Reading the book: the glass glides over the cover, back and forth (skeleton-breathe timing). */
+.reading-art { margin-bottom: 0; }
+.reading-glass { animation: glassGlide 1.6s ease-in-out infinite alternate; }
+@keyframes glassGlide { from { transform: translate(-22px, 6px); } to { transform: translate(22px, -6px); } }
+@media (prefers-reduced-motion: reduce) { .reading-glass { animation: none; } }
 /* Every button, chip, dropdown and field is 44px tall (only the friend-name tag on cards is smaller). */
 .btn-pill {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
