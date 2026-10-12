@@ -115,9 +115,9 @@ button { font: inherit; color: inherit; }
 /* Phones: the header scrolls away; the tabs are a full-width segmented control that sticks. */
 @media (max-width: 743px) {
   .tabs-bar { position: sticky; top: 0; padding: 8px 0; }
-  .tabs { gap: 0; padding: 3px; border-radius: 999px; background: var(--surface); }
+  .tabs { gap: 0; padding: 3px; border-radius: var(--radius); background: var(--surface); }
   .tab {
-    flex: 1; text-align: center; padding: 8px 6px; border-radius: 999px;
+    flex: 1; text-align: center; padding: 8px 6px; border-radius: calc(var(--radius) - 3px); /* inside the 3px padding */
     font-size: 14px; overflow: hidden; text-overflow: ellipsis;
     transition: color .15s var(--ease), background .2s var(--ease), box-shadow .2s var(--ease);
   }
@@ -156,7 +156,7 @@ h1 { margin: 0; font-size: 36px; }
   appearance: none; -webkit-appearance: none;
   min-width: 200px; max-width: 100%; padding: 9px 38px 9px 16px;
   font: inherit; font-size: 14px; color: var(--ink); cursor: pointer;
-  background: #fff; border: 1px solid #dddddd; border-radius: 999px;
+  background: #fff; border: 1px solid #dddddd; border-radius: var(--radius);
   transition: border-color .15s var(--ease), box-shadow .15s var(--ease);
 }
 .select-pill select:hover { border-color: #b0b0b0; }
@@ -178,7 +178,7 @@ h1 { margin: 0; font-size: 36px; }
 .empty-state { text-align: center; color: var(--muted); padding: 64px 0; font-size: 16px; }
 .empty-state p { margin: 0 0 16px; }
 .btn-pill {
-  padding: 9px 18px; border-radius: 999px; cursor: pointer;
+  padding: 9px 18px; border-radius: var(--radius); cursor: pointer;
   background: #fff; border: 1px solid #dddddd; font-size: 14px; color: var(--ink);
   transition: border-color .15s var(--ease), box-shadow .15s var(--ease);
 }
@@ -197,7 +197,7 @@ h1 { margin: 0; font-size: 36px; }
 .gate .link-btn { margin-top: 16px; padding-left: 0; }
 .btn-google {
   display: inline-flex; align-items: center; gap: 12px;
-  padding: 12px 20px; border-radius: 999px; cursor: pointer;
+  padding: 12px 20px; border-radius: var(--radius); cursor: pointer;
   background: #fff; border: 1px solid #dadce0;
   font-size: 15px; font-weight: 500; color: var(--ink);
   box-shadow: 0 1px 2px rgba(0, 0, 0, .06);
@@ -332,7 +332,7 @@ dialog.sheet.open .sheet-inner { transform: translateX(0); }
 .back-btn {
   display: inline-flex; align-items: center; gap: 6px;
   min-height: 44px; padding: 0 14px 0 8px;
-  border: 0; border-radius: 22px; background: transparent; color: var(--ink);
+  border: 0; border-radius: var(--radius); background: transparent; color: var(--ink);
   font: inherit; font-size: 15px; cursor: pointer;
   transition: background .15s var(--ease);
 }
@@ -353,11 +353,11 @@ dialog.sheet.open .sheet-inner { transform: translateX(0); }
 .page-actions-row .btn-pill { min-height: 48px; }
 .page-actions .flow-error { max-width: 632px; margin: 0 auto 10px; }
 
-/* Round × button, still used by the add-a-book flow */
+/* × button, still used by the add-a-book flow */
 .close-btn {
   display: grid; place-items: center;
   width: 32px; height: 32px; padding: 0; margin: 0 0 12px -6px;
-  border: 0; border-radius: 50%; background: transparent; cursor: pointer;
+  border: 0; border-radius: var(--radius); background: transparent; cursor: pointer;
   transition: background .15s var(--ease);
 }
 .close-btn:hover { background: var(--surface); }
