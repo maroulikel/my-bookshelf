@@ -209,7 +209,8 @@
         "rate_limited": "You’ve reached the reading limit for now. Type the details in here, or try again later.",
         "offline": "You’re offline, so we couldn’t read the details. Please type them in here.",
         "error": "Something went wrong while reading the details. Please type them in here."
-      }
+      },
+      "readingSlow": "This is taking longer than usual. You can wait, or type the details in yourself."
     }
   }
 }

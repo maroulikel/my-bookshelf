@@ -58,14 +58,26 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
   }, []);
   useEffect(() => { bodyRef.current?.scrollTo(0, 0); }, [stepIndex, cropping, detailsView]);
 
-  // Once the photos are done (past the back cover step), read the details in the background,
-  // so they're usually ready by the time "When did you read it?" is answered.
+  // Waiting long for the details (a busy day for the free AI): say so after 15 s from the start of
+  // the reading, so the screen never looks frozen. The timer is cleared when the reading ends.
+  const [readingSlow, setReadingSlow] = useState(false);
   useEffect(() => {
-    if (mode !== 'add' || stepIndex < 2 || !photos.front) return;
+    setReadingSlow(false);
+    if (reading?.status !== 'pending') return;
+    const left = Math.max(0, 15000 - (Date.now() - reading.startedAt));
+    const timer = setTimeout(() => setReadingSlow(true), left);
+    return () => clearTimeout(timer);
+  }, [reading]);
+
+  // As soon as the photos are done (front taken, back taken or skipped), read the details in the
+  // background, so they're usually ready by the time "When did you read it?" is answered.
+  useEffect(() => {
+    const backDone = !!photos.back || stepIndex >= 2;
+    if (mode !== 'add' || !photos.front || !backDone) return;
     const key = { front: photos.front, back: photos.back };
     if (readFor.current && readFor.current.front === key.front && readFor.current.back === key.back) return;
     readFor.current = key;
-    setReading({ status: 'pending' });
+    setReading({ status: 'pending', startedAt: Date.now() });
     if (untouched()) setDetailsView('auto');
     readBook({ front: photos.front.flat, back: photos.back?.flat }).then((result) => {
       if (readFor.current !== key) return; // photos changed meanwhile: a newer reading is on its way
@@ -236,7 +248,7 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
           ) : readingPending ? (
             <div className="flow-center reading">
               <div className="spinner" aria-hidden="true" />
-              <p className="flow-note" role="status">{t('add.review.reading')}</p>
+              <p className="flow-note" role="status">{readingSlow ? t('add.review.readingSlow') : t('add.review.reading')}</p>
               <Button variant="link" onClick={() => setDetailsView('form')}>{t('add.review.typeInstead')}</Button>
             </div>
           ) : showReview ? (
