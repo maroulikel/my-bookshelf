@@ -71,8 +71,8 @@ export async function removeMember(userId, deleteBooks) {
 
 // ----- Profile -----
 
-export async function saveProfile(userId, { displayName, gender, shelfTitleEl, shelfTitleEn, finishWelcome }) {
-  const values = { display_name: displayName, gender, shelf_title_el: shelfTitleEl, shelf_title_en: shelfTitleEn };
+export async function saveProfile(userId, { displayName, pronouns, shelfTitleEl, shelfTitleEn, finishWelcome }) {
+  const values = { display_name: displayName, pronouns, shelf_title_el: shelfTitleEl, shelf_title_en: shelfTitleEn };
   if (finishWelcome) values.onboarded_at = new Date().toISOString();
   // .select() so a silently-ignored update (0 rows) counts as a failure too.
   const { data, error } = await supabase.from('profiles').update(values).eq('id', userId).select('id');
@@ -80,17 +80,19 @@ export async function saveProfile(userId, { displayName, gender, shelfTitleEl, s
   if (!data?.length) throw new Error('Profile not updated');
 }
 
-// The shelf titles from a first name and gender ('f' | 'm'). Greek needs the genitive:
-//   women: -α / -η / -ω get an -ς (Μαρία → της Μαρίας, Χρυσάνθη → της Χρυσάνθης)
-//   men:   -ος → -ου (Γιώργος → του Γιώργου), -ης → -η (Γιάννης → του Γιάννη), -ας → -α (Κώστας → του Κώστα)
-//   anything else (e.g. a Latin name) stays as it is.
-// Without a gender it guesses from the ending.
-export function guessShelfTitles(name, gender) {
+// The shelf titles from a first name and pronouns ('she' | 'he' | 'they'). Greek needs the
+// genitive and an article:
+//   she:  -α / -η / -ω get an -ς (Μαρία → της Μαρίας, Χρυσάνθη → της Χρυσάνθης)
+//   he:   -ος → -ου (Γιώργος → του Γιώργου), -ης → -η (Γιάννης → του Γιάννη), -ας → -α (Κώστας → του Κώστα)
+//   they: no article or ending: "Η βιβλιοθήκη: Άλεξ"
+//   anything else (e.g. a Latin name) stays as it is. Without pronouns it guesses from the ending.
+export function guessShelfTitles(name, pronouns) {
   const n = (name || '').trim();
   const en = n ? `${n}'s bookshelf` : '';
   if (!n) return { el: '', en };
+  if (pronouns === 'they') return { el: `Η βιβλιοθήκη: ${n}`, en };
   const looksMale = /(ος|ός|ης|ής|ας|άς)$/.test(n);
-  const male = gender ? gender === 'm' : looksMale;
+  const male = pronouns ? pronouns === 'he' : looksMale;
   let el;
   if (male) {
     if (/(ος|ός)$/.test(n)) el = `του ${n.slice(0, -2)}${n.endsWith('ός') ? 'ού' : 'ου'}`;

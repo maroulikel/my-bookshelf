@@ -10,7 +10,7 @@ import { myInvite, listMembers, removeMember, inviteUrl, deleteAccount } from '.
 // remove-member error codes with their own message (members.errors.*)
 const REMOVE_ERRORS = ['not_signed_in', 'not_allowed', 'cannot_remove_self', 'not_a_member'];
 
-// "/account" (the avatar): no page title, just sections. My account (name, gender, email),
+// "/account" (the avatar): no page title, just sections. My account (name, pronouns, email),
 // Invite a friend (your one link), Members (admins only), then Sign out and Delete account.
 export default function AccountPage({ me, email, onSave, onToast, onMembersChanged, onSignOut, onDeleted }) {
   const { t } = useI18n();
@@ -40,7 +40,7 @@ export default function AccountPage({ me, email, onSave, onToast, onMembersChang
         <ProfileForm
           key={me.id}
           initialName={me.display_name || ''}
-          initialGender={me.gender}
+          initialPronouns={me.pronouns}
           email={email}
           submitLabel={t('profile.save')}
           onSubmit={onSave}

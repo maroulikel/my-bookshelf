@@ -253,19 +253,20 @@
   },
   "welcome": {
     "title": "Welcome!",
-    "text": "Tell us what to call you. You can change it later in your profile.",
+    "text": "Tell us what to call you. You can change it later in your account (tap your picture at the top right).",
     "go": "Let’s go"
   },
   "profile": {
     "name": "Name",
     "email": "Email",
-    "gender": "Gender",
-    "genders": {
-      "f": "Woman",
-      "m": "Man"
+    "pronouns": "Pronouns",
+    "pronounOptions": {
+      "she": "She/her",
+      "he": "He/him",
+      "they": "They/them"
     },
     "required": "Please fill this in",
-    "genderRequired": "Pick one, so your bookshelf’s title reads right",
+    "pronounsRequired": "Pick one, so your bookshelf’s title reads right",
     "save": "Save changes",
     "saving": "Saving…",
     "saved": "Changes saved",
