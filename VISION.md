@@ -1,13 +1,13 @@
 # VISION: Το ραφάκι
 <!-- qd-vision-template: v1 -->
-North star: an invite-only circle of friends who browse each other's bookshelves and add their own books from a phone photo. Standing constraint: a personal showcase among friends, not a shop; phone first, and the white minimal look (GFS Didot + Commissioner, covers drawn as physical books) wins over convenience.
+North star: an invite-only circle of friends who browse each other's bookshelves and add their own books from a phone photo. Standing constraint: a personal showcase among friends, not a shop; phone first, and the white minimal look (Source Sans 3 + Commissioner, covers drawn as physical books) wins over convenience.
 - These tables, then the existing code, are the system. Use the file a Components row names and icons from `icon-package` only; never build a second one.
 - Propose, never add: a token, component, variant or dependency missing here is proposed with its name, value and use, and used once approved.
 - A token the tokens file holds and the table lacks is proposed, not approved, and so is a DESIGN.md token the table lacks. Where DESIGN.md and this file both name a token, this file wins.
 - The one exception is a sync: a value the table already declares and the tokens file lacks is a sync, not a new decision; add it to the tokens file with that value and say so.
 - Never edit this file during a build; propose the row diff. Decided entries in FEEDBACK.md bind like this file: read them before you build. Fill or delete each table: a table you keep is filled. Run `node .claude/design-fleet/run.mjs lint` after editing this contract.
 - No prices, carts, ratings, search or sorting. The only filters are friend and category on the Friends tab (docs/PLAN.md).
-- GFS Didot has one weight: serif text stays at 400 with `font-synthesis: none`, never bold.
+- Titles use Source Sans 3 at regular weight: they stay at 400 with `font-synthesis: none`, never bold.
 - Covers look like physical books: 4px corners, `shadow.book`, the spine and sheen overlay. Card hover is the lift only (`translateY(-4px)`, `shadow.bookHover`), mouse and trackpad only.
 - UI text is Greek only and goes through `src/i18n`; book data stays in its own language.
 <!-- qd:lint-hooks -->
@@ -30,7 +30,7 @@ North star: an invite-only circle of friends who browse each other's bookshelves
 | `radius` | 12px | Menus, fields, dropzone, notes |
 | `radius.book` | 4px | Book covers |
 | `font.sans` | 'Commissioner', system-ui, sans-serif | Body and UI |
-| `font.serif` | 'GFS Didot', Georgia, serif | Headings and titles |
+| `font.serif` | 'Source Sans 3', system-ui, sans-serif | Headings and titles (the token name is kept; it is now a sans-serif) |
 | `ease` | cubic-bezier(0.2, 0.8, 0.2, 1) | Colour, border and background changes |
 | `ease.lift` | cubic-bezier(0.22, 1, 0.36, 1) | Card lift, sheet, toast, tab underline |
 | `gutter` | 24px | Page side padding on phones; 40px from 744px, 80px from 1128px |
@@ -54,9 +54,9 @@ North star: an invite-only circle of friends who browse each other's bookshelves
 <!-- qd:typography -->
 | Role | Family | Size / leading | Weight |
 |---|---|---|---|
-| Page heading | GFS Didot | 36px/1.2 | 400 |
-| Section and book title | GFS Didot | 26px/1.2 | 400 |
-| Card title | GFS Didot | 18px/1.2 | 400 |
+| Page heading | Source Sans 3 | 36px/1.2 | 400 |
+| Section and book title | Source Sans 3 | 26px/1.2 | 400 |
+| Card title | Source Sans 3 | 18px/1.2 | 400 |
 | Body | Commissioner | 16px/1.45 | 400 |
 | UI and buttons | Commissioner | 14px/1.45 | 400 |
 | Meta and captions | Commissioner | 13px/1.4 | 400 |

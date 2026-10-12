@@ -9,39 +9,10 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=GFS+Didot&family=Noto+Sans&family=Source+Sans+3&family=Fira+Sans&family=Commissioner:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3&family=Commissioner:wght@400;500&display=swap" rel="stylesheet">
 </head>
 <body>
   <div id="root"></div>
   <script type="module" src="/src/main.jsx"></script>
-  <!-- TEMPORARY font preview switcher: remove once a title font is chosen -->
-  <script>
-    (function () {
-      var fonts = [
-        ['GFS Didot', "'GFS Didot', Georgia, serif"],
-        ['Commissioner', "'Commissioner', system-ui, sans-serif"],
-        ['Noto Sans', "'Noto Sans', system-ui, sans-serif"],
-        ['Source Sans', "'Source Sans 3', system-ui, sans-serif"],
-        ['Fira Sans', "'Fira Sans', system-ui, sans-serif"]
-      ];
-      var saved = 0;
-      try { saved = +localStorage.getItem('titleFont') || 0; } catch (e) {}
-      function apply(i) {
-        document.documentElement.style.setProperty('--serif', fonts[i][1]);
-        try { localStorage.setItem('titleFont', i); } catch (e) {}
-        [].forEach.call(bar.children, function (b, j) { b.style.background = j === i ? '#222' : '#fff'; b.style.color = j === i ? '#fff' : '#222'; });
-      }
-      var bar = document.createElement('div');
-      bar.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:99999;display:flex;flex-wrap:wrap;justify-content:center;max-width:94vw;gap:4px;padding:4px;background:rgba(255,255,255,.95);border:1px solid #ccc;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);font:12px system-ui,sans-serif';
-      fonts.forEach(function (f, i) {
-        var b = document.createElement('button');
-        b.textContent = f[0];
-        b.style.cssText = 'border:0;border-radius:999px;padding:6px 10px;font:inherit;cursor:pointer';
-        b.onclick = function () { apply(i); };
-        bar.appendChild(b);
-      });
-      document.addEventListener('DOMContentLoaded', function () { document.body.appendChild(bar); apply(saved); });
-    })();
-  </script>
 </body>
 </html>

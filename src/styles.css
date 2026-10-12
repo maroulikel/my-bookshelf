@@ -24,7 +24,7 @@
   --ease: cubic-bezier(.2, .8, .2, 1);   /* ease-out */
   --lift-ease: cubic-bezier(.22, 1, .36, 1);
   --sans: 'Commissioner', system-ui, sans-serif;
-  --serif: 'GFS Didot', Georgia, serif;
+  --serif: 'Source Sans 3', system-ui, sans-serif;   /* title font; the name is kept so existing rules keep working */
   color-scheme: light;
 }
 
@@ -131,15 +131,14 @@ button { font: inherit; color: inherit; }
 .page-head { margin-bottom: 28px; }
 @media (min-width: 744px) { .page-head { margin-bottom: 36px; } }
 
-/* GFS Didot has a single (regular) weight: never let the browser fake a bold. */
+/* Titles stay at regular weight: never let the browser fake a bold. */
 h1, .subtitle, .t-title, .d-title, .ph .ph-t, .shelf-heading {
   font-family: var(--serif); font-weight: 400; font-synthesis: none;
   line-height: 1.2; letter-spacing: .01em;
 }
 .t-title, .d-title { text-wrap: balance; } /* avoid a lone word on the second line */
 h1 { margin: 0; font-size: 36px; }
-.subtitle { margin: 6px 0 0; font-size: 16px; color: var(--muted); } /* 16px: Didot reads smaller than a sans at the same size */
-
+.subtitle { margin: 6px 0 0; font-size: 16px; color: var(--muted); }
 /* Small text button (sign out) */
 .link-btn {
   flex: none; margin-top: 10px; padding: 6px 2px;
