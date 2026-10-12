@@ -46,7 +46,7 @@ export default function ProfileForm({ initialName = '', initialPronouns = null, 
       <ChoiceChips
         legend={t('profile.pronouns')}
         value={pronouns}
-        options={['she', 'he', 'they'].map((p) => ({ value: p, label: t(`profile.pronounOptions.${p}`) }))}
+        options={['he', 'she', 'they'].map((p) => ({ value: p, label: t(`profile.pronounOptions.${p}`) }))}
         onChange={setPronouns}
         error={showError && missing.pronouns ? t('profile.pronounsRequired') : null}
       />

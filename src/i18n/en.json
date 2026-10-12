@@ -273,6 +273,7 @@
     "error": "Not saved: {message}. Please try again."
   },
   "account": {
+    "back": "Back",
     "title": "My account",
     "mine": "My account",
     "end": "Sign out and delete account",

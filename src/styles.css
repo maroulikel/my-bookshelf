@@ -402,11 +402,15 @@ dialog.sheet.open .sheet-inner { transform: translateX(0); }
 .account-section + .account-section { margin-top: 40px; padding-top: 40px; border-top: 1px solid var(--line); }
 .account-section .shelf-heading { margin-bottom: 16px; }
 .account-intro { margin: -8px 0 16px; font-size: 14px; color: var(--muted); }
-.account-end-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+/* Sign out and Delete account: one above the other, full width */
+.account-end-actions { display: flex; flex-direction: column; gap: 10px; }
+.account-end-actions > * { width: 100%; }
+.account-back { margin: -8px 0 16px -8px; }
 
 /* Invite link */
 .invite-fresh { margin: 0; padding: 16px; border-radius: var(--radius); background: var(--surface); }
-.invite-link { margin: 0 0 12px; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+/* One line, cut with … (Copy copies the whole link) */
+.invite-link { margin: 0 0 12px; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .share-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
 /* The ready link: Copy and Share fill the row together, each label on one line */
 .invite-fresh .share-buttons > * { flex: 1 1 auto; white-space: nowrap; }

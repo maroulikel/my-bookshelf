@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { ArrowLeft01Icon } from '@hugeicons/core-free-icons';
 import { useI18n } from '../i18n/index.jsx';
 import { APP_NAME_AFTER_SE } from '../config.js';
 import Button from '../components/Button.jsx';
@@ -14,6 +16,10 @@ const REMOVE_ERRORS = ['not_signed_in', 'not_allowed', 'cannot_remove_self', 'no
 // Invite a friend (your one link), Members (admins only), then Sign out and Delete account.
 export default function AccountPage({ me, email, onSave, onToast, onMembersChanged, onSignOut, onDeleted }) {
   const { t } = useI18n();
+  const navigate = useNavigate();
+  const location = useLocation();
+  // Back to where they came from in the app, or to their shelf if they opened this page directly.
+  const back = () => (location.key !== 'default' ? navigate(-1) : navigate('/'));
   const [deleting, setDeleting] = useState(false);   // confirm dialog open
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -34,6 +40,9 @@ export default function AccountPage({ me, email, onSave, onToast, onMembersChang
   return (
     <main className="wrap page page-narrow account-page">
       <h1 className="visually-hidden">{t('account.title')}</h1>
+      <div className="account-back">
+        <Button variant="back" icon={ArrowLeft01Icon} iconSize={20} iconStroke={1.8} onClick={back}>{t('account.back')}</Button>
+      </div>
 
       <section className="account-section" aria-labelledby="account-mine">
         <h2 id="account-mine" className="shelf-heading">{t('account.mine')}</h2>
@@ -96,7 +105,7 @@ function InviteSection() {
       <div className="invite-fresh" aria-busy={!token && !error}>
         {token ? (
           <>
-            <p className="invite-link">{inviteUrl(token)}</p>
+            <p className="invite-link" title={inviteUrl(token)}>{inviteUrl(token)}</p>
             <ShareButtons token={token} />
           </>
         ) : !error && (
