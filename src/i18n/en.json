@@ -29,10 +29,13 @@
     "allFriends": "All friends",
     "allCategories": "All categories",
     "option": "{name} ({count})",
-    "noFriends": "No friends here yet.",
-    "noMatches": "No books match these filters.",
+    "noFriends": "Send your link to friends to see their bookshelves here.",
+    "noMatches": "No books match these filters. Try another friend or category.",
     "clearFilters": "Clear filters",
-    "ownerLabel": "From the bookshelf of:"
+    "ownerLabel": "From the bookshelf of:",
+    "noFriendsTitle": "No friends yet",
+    "inviteFriends": "Invite friends",
+    "noMatchesTitle": "No books here"
   },
   "detail": {
     "close": "Close",
@@ -85,10 +88,11 @@
   "shelf": {
     "addBook": "+ Add a book",
     "addBookFab": "Add a book",
-    "empty": "Your bookshelf is empty. Add your first book.",
+    "empty": "Take a photo of a book you’ve read and it will appear here, on your bookshelf.",
     "added": "Book added",
     "updated": "Changes saved",
-    "deleted": "Book deleted"
+    "deleted": "Book deleted",
+    "emptyTitle": "Your shelf is waiting"
   },
   "actions": {
     "edit": "Edit",

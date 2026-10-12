@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft01Icon, Cancel01Icon } from '@hugeicons/core-free-icons';
-import Button from '../Button.jsx';
+import Button from '../Button.jsx';
+import { ReadingArt } from '../EmptyState.jsx';
 import { useT } from '../../i18n/index.jsx';
 import PhotoStep from './PhotoStep.jsx';
 import CropScreen from './CropScreen.jsx';
@@ -247,7 +248,7 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
             <WhenStep value={when} onChange={setWhen} />
           ) : readingPending ? (
             <div className="flow-center reading">
-              <div className="spinner" aria-hidden="true" />
+              <ReadingArt />
               <p className="flow-note" role="status">{readingSlow ? t('add.review.readingSlow') : t('add.review.reading')}</p>
               <Button variant="link" onClick={() => setDetailsView('form')}>{t('add.review.typeInstead')}</Button>
             </div>

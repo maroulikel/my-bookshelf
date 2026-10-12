@@ -1,5 +1,6 @@
 import BookCard, { BookCardSkeleton } from './BookCard.jsx';
 import { useT } from '../i18n/index.jsx';
+import EmptyState from './EmptyState.jsx';
 
 // ownerOf(book): optional, the owner's name to show on each card (Friends tab).
 export default function BookGrid({ books, loading, onOpen, eagerCount = 10, highlightId, ownerOf }) {
@@ -11,7 +12,7 @@ export default function BookGrid({ books, loading, onOpen, eagerCount = 10, high
       </ul>
     );
   }
-  if (!books.length) return <p className="empty">{t('books.empty')}</p>;
+  if (!books.length) return <EmptyState scene="shelf" text={t('books.empty')} />;
   return (
     <ul className="grid">
       {books.map((book, i) => (

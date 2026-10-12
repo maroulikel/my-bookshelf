@@ -5,6 +5,7 @@ import { useI18n } from '../i18n/index.jsx';
 import { shelfTitle } from '../lib/shelves.js';
 import { TABPANEL_ID } from '../components/Tabs.jsx';
 import BookGrid from '../components/BookGrid.jsx';
+import EmptyState from '../components/EmptyState.jsx';
 
 // "/" — only my own books, with my shelf title, the book count and "+ Add a book".
 export default function MyShelfPage({ me, books, error, onOpen, onAdd, highlightId }) {
@@ -32,10 +33,12 @@ export default function MyShelfPage({ me, books, error, onOpen, onAdd, highlight
       </div>
       {error ? <p className="empty" role="alert">{t('books.loadError', { message: error })}</p>
         : empty ? (
-          <div className="empty-state">
-            <p>{t('shelf.empty')}</p>
-            <Button variant="primary" onClick={onAdd}>{t('shelf.addBook')}</Button>
-          </div>
+          <EmptyState
+            scene="shelf"
+            title={t('shelf.emptyTitle')}
+            text={t('shelf.empty')}
+            action={<Button variant="primary" onClick={onAdd}>{t('shelf.addBook')}</Button>}
+          />
         ) : <BookGrid books={books || []} loading={!books} onOpen={onOpen} highlightId={highlightId} />}
       {/* Phones: a floating "+ Add a book" at the bottom right, above the safe area. Once the
           page is scrolled it shrinks smoothly to a round "+"; back at the top it opens again. */}
