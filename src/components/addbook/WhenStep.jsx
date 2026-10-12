@@ -39,7 +39,7 @@ export default function WhenStep({ value, onChange }) {
               onClick={() => onChange((prev) => ({ ...prev, season: s.value }))}
             >
               {s.value
-                ? <><span aria-hidden="true">{SEASON_EMOJI[s.value]}</span> {t(`add.when.seasons.${s.value}`)}</>
+                ? <>{t(`add.when.seasons.${s.value}`)} <span aria-hidden="true">{SEASON_EMOJI[s.value]}</span></>
                 : t('add.when.dontRemember')}
             </button>
           ))}
