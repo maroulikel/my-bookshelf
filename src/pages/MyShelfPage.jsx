@@ -11,7 +11,7 @@ export default function MyShelfPage({ me, books, error, onOpen, onAdd, highlight
   const { t, lang } = useI18n();
   const empty = books && books.length === 0 && !error;
 
-  // Has the page been scrolled? (The floating + shows its label then.)
+  // Has the page been scrolled? (The floating button then hides its label.)
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -37,12 +37,12 @@ export default function MyShelfPage({ me, books, error, onOpen, onAdd, highlight
             <Button variant="primary" onClick={onAdd}>{t('shelf.addBook')}</Button>
           </div>
         ) : <BookGrid books={books || []} loading={!books} onOpen={onOpen} highlightId={highlightId} />}
-      {/* Phones: a floating "+" at the bottom right, above the safe area. Once the page is
-          scrolled it stretches smoothly into "+ Add a book"; back at the top it is round again. */}
+      {/* Phones: a floating "+ Add a book" at the bottom right, above the safe area. Once the
+          page is scrolled it shrinks smoothly to a round "+"; back at the top it opens again. */}
       {!empty && (
         <Button
           variant="fab"
-          className={scrolled ? 'is-extended' : undefined}
+          className={scrolled ? undefined : 'is-extended'}
           icon={Add01Icon} iconSize={26} iconStroke={2.2}
           onClick={onAdd}
           aria-label={t('shelf.addBookFab')}
