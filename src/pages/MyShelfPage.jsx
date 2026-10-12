@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Add01Icon } from '@hugeicons/core-free-icons';
 import Button from '../components/Button.jsx';
 import { useI18n } from '../i18n/index.jsx';
@@ -9,6 +10,15 @@ import BookGrid from '../components/BookGrid.jsx';
 export default function MyShelfPage({ me, books, error, onOpen, onAdd, highlightId }) {
   const { t, lang } = useI18n();
   const empty = books && books.length === 0 && !error;
+
+  // Has the page been scrolled? (The floating button then hides its label.)
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    addEventListener('scroll', onScroll, { passive: true });
+    return () => removeEventListener('scroll', onScroll);
+  }, []);
   return (
     <main className="wrap page" id={TABPANEL_ID} role="tabpanel" aria-labelledby="tab-mine" tabIndex={-1}>
       <div className="page-head page-head-row">
@@ -27,9 +37,18 @@ export default function MyShelfPage({ me, books, error, onOpen, onAdd, highlight
             <Button variant="primary" onClick={onAdd}>{t('shelf.addBook')}</Button>
           </div>
         ) : <BookGrid books={books || []} loading={!books} onOpen={onOpen} highlightId={highlightId} />}
-      {/* Phones: a round floating "+" at the bottom right, above the safe area. */}
+      {/* Phones: a floating "+ Add a book" at the bottom right, above the safe area. Once the
+          page is scrolled it shrinks smoothly to a round "+"; back at the top it opens again. */}
       {!empty && (
-        <Button variant="fab" icon={Add01Icon} iconSize={26} iconStroke={2.2} onClick={onAdd} aria-label={t('shelf.addBookFab')} />
+        <Button
+          variant="fab"
+          className={scrolled ? undefined : 'is-extended'}
+          icon={Add01Icon} iconSize={26} iconStroke={2.2}
+          onClick={onAdd}
+          aria-label={t('shelf.addBookFab')}
+        >
+          <span className="fab-label" aria-hidden="true">{t('shelf.addBookFab')}</span>
+        </Button>
       )}
     </main>
   );
