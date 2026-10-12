@@ -6,16 +6,38 @@ import { resize } from './imageProcessing.js';
 
 const workers = {};
 
-function getWorker(lang) {
-  workers[lang] ??= (async () => {
+// One worker per job, so the main text and the ISBN can be read at the same time.
+// `params`: extra tesseract settings for that worker (e.g. only digits for the ISBN).
+function getWorker(name, lang, params) {
+  workers[name] ??= (async () => {
     const { createWorker, OEM } = await import('tesseract.js');
-    return createWorker(lang, OEM.LSTM_ONLY, {
+    const worker = await createWorker(lang, OEM.LSTM_ONLY, {
       workerPath: '/tesseract/worker.min.js',
       corePath: '/tesseract',
       langPath: '/tesseract',
     });
-  })().catch((e) => { delete workers[lang]; throw e; });
-  return workers[lang];
+    if (params) await worker.setParameters(params);
+    return worker;
+  })().catch((e) => { delete workers[name]; throw e; });
+  return workers[name];
+}
+
+// The ISBN printed on the back cover ("ISBN 978-…" and the digits under the barcode), read from
+// the bottom part of the photo with English letters and digits only: the Greek reading mangles
+// it. Returns the raw text ('' if unreadable); bookFallback.isbnFromLines picks the ISBN out.
+export async function readIsbnText(canvas) {
+  try {
+    const img = prepare(canvas);
+    const top = Math.round(img.height * 0.6);
+    const bottom = document.createElement('canvas');
+    bottom.width = img.width; bottom.height = img.height - top;
+    bottom.getContext('2d').drawImage(img, 0, top, img.width, bottom.height, 0, 0, img.width, bottom.height);
+    const worker = await getWorker('isbn', 'eng', { tessedit_char_whitelist: '0123456789-ISBNX: ' });
+    const { data } = await worker.recognize(bottom);
+    return data.text || '';
+  } catch {
+    return '';
+  }
 }
 
 // Returns the text lines in reading order: [{ t: text, p: paragraph number }], or [] if the
@@ -23,10 +45,10 @@ function getWorker(lang) {
 export async function readBackText(canvas) {
   try {
     const img = prepare(canvas);
-    let lines = await recognise('ell', img);
+    let lines = await recognise('ell', 'ell', img);
     const letters = lines.map((l) => l.t).join('');
     const latin = (letters.match(/[A-Za-z]/g) || []).length, greek = (letters.match(/\p{Script=Greek}/gu) || []).length;
-    if (latin > greek * 1.5) lines = await recognise('eng', img);
+    if (latin > greek * 1.5) lines = await recognise('eng', 'eng', img);
     return lines.slice(0, 200);
   } catch {
     return [];
@@ -55,19 +77,64 @@ function prepare(canvas) {
   return out;
 }
 
-async function recognise(lang, img) {
-  const worker = await getWorker(lang);
+async function recognise(name, lang, img) {
+  return withParagraphs(await rawLines(name, lang, img));
+}
+
+async function rawLines(name, lang, img) {
+  const worker = await getWorker(name, lang);
   const { data } = await worker.recognize(img, {}, { blocks: true });
   const raw = [];
   for (const block of data.blocks || []) {
     for (const para of block.paragraphs || []) {
       for (const line of para.lines || []) {
         const t = cleanLine(line.text || '');
-        if (t && line.confidence > 30) raw.push({ t, left: line.bbox.x0, right: line.bbox.x1 });
+        if (t && line.confidence > 30) {
+          raw.push({ t, left: line.bbox.x0, right: line.bbox.x1, h: line.bbox.y1 - line.bbox.y0 });
+        }
       }
     }
   }
-  return withParagraphs(raw);
+  return raw;
+}
+
+// Without the AI: a guess at the title and author from the front cover, from the big text (at
+// least half the size of the biggest). Lines that look like a name (two or three words, letters
+// only) are the author, even when printed biggest, as many Greek covers do; the biggest other
+// big line is the title. Capitals are put in normal case. Returns '' for what isn't found.
+export async function readFrontGuess(canvas) {
+  try {
+    // The photo as it is (only resized): turning dark covers negative, which helps the small
+    // back-cover text, mangles big decorative cover lettering.
+    const img = Math.max(canvas.width, canvas.height) > 2000 ? resize(canvas, { longSide: 2000 }) : canvas;
+    const lines = (await rawLines('ell', 'ell', img)).filter((l) => /\p{L}{2}/u.test(l.t));
+    if (!lines.length) return { title: '', author: '' };
+    const tallest = Math.max(...lines.map((l) => l.h));
+    // Same-size big lines that follow each other are one phrase ("ΓΙΑΝΝΗΣ" / "ΚΑΛΠΟΥΖΟΣ").
+    const big = [];
+    for (const l of lines.filter((x) => x.h >= tallest * 0.5)) {
+      const prev = big[big.length - 1];
+      if (prev && Math.abs(prev.h - l.h) <= prev.h * 0.15 && !prev.t.includes(' ') && !l.t.includes(' ')) {
+        big[big.length - 1] = { ...prev, t: `${prev.t} ${l.t}` };
+      } else big.push(l);
+    }
+    const isName = (t) => /^[\p{L}.'-]+(\s[\p{L}.'-]+){1,2}$/u.test(t);
+    const names = big.filter((l) => isName(l.t));
+    const others = big.filter((l) => !isName(l.t)).sort((a, b) => b.h - a.h);
+    // Two big name-like lines in a row (first name, surname) make one name.
+    const author = names.length ? names.filter((l) => l.h >= names[0].h * 0.8).map((l) => l.t).join(' ') : '';
+    const title = others[0]?.t || (names.length > 1 ? '' : big.find((l) => !names.includes(l))?.t || '');
+    return { title: normalCase(title), author: normalCase(author) };
+  } catch {
+    return { title: '', author: '' };
+  }
+}
+
+// "ΓΙΑΝΝΗΣ ΚΑΛΠΟΥΖΟΣ" -> "Γιαννης Καλπουζος" (capitals carry no accents; the person can add
+// them). Mixed-case text is left as it is.
+function normalCase(text) {
+  if (!text || text !== text.toUpperCase()) return text;
+  return text.toLowerCase().replace(/(^|\s)(\p{L})/gu, (m, s, c) => s + c.toUpperCase());
 }
 
 // Paragraphs, from the layout: a line that ends a sentence well short of the text's right edge

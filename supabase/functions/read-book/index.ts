@@ -18,13 +18,13 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2.117.3';
 
-// Tried in order: the free tier is often busy, so a busy or slow model hands over to the next.
+// Started in this order (see gemini(): a slow model doesn't hold up the next). The free tier is
+// often busy; the lite model is usually free and fast, so it comes second.
 // GEMINI_MODEL (optional secret) goes first if set.
-const MODELS = [...new Set([Deno.env.get('GEMINI_MODEL'), 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.5-flash', 'gemini-flash-lite-latest'].filter(Boolean))] as string[];
-// Real phone photos with a long back-cover text can take Gemini 20–40 s to read.
-const FIRST_CALL_TIMEOUT_MS = 60_000; // the first (best) model's turn
-const CALL_TIMEOUT_MS = 35_000;       // each backup model's turn
-const TOTAL_BUDGET_MS = 110_000;      // all turns together (Supabase allows 150 s)
+const MODELS = [...new Set([Deno.env.get('GEMINI_MODEL'), 'gemini-3.8-flash', 'gemini-flash-lite-latest', 'gemini-3.7-flash', 'gemini-3.5-flash'].filter(Boolean))] as string[];
+const HEDGE_AFTER_MS = 8_000;    // no answer yet: start the next model as well
+const CALL_TIMEOUT_MS = 60_000;  // the longest one model may take
+const TOTAL_BUDGET_MS = 100_000; // everything together (Supabase allows 150 s)
 const MAX_IMAGE_CHARS = 4_000_000; // ~3 MB per photo after base64; the app sends far less
 const LOOKUP_TIMEOUT_MS = 5000;
 
@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
   const { data: isMember } = await asUser.rpc('is_member');
   if (isMember !== true) return json({ error: 'not_member' }, 403);
 
-  let body: { front?: unknown; back?: unknown; lines?: unknown };
+  let body: { front?: unknown; back?: unknown; lines?: unknown; isbn?: unknown };
   try { body = await req.json(); } catch { return json({ error: 'bad_request' }, 400); }
   const front = typeof body.front === 'string' ? body.front : '';
   const back = typeof body.back === 'string' ? body.back : '';
@@ -72,6 +72,8 @@ Deno.serve(async (req) => {
     .filter((l): l is Line => !!l && typeof l.t === 'string' && Number.isInteger(l.p))
     .slice(0, 200)
     .map((l) => ({ t: l.t.slice(0, 300), p: l.p }));
+  // The ISBN the phone read from the bottom of the back cover (checked here again).
+  const isbnHint = typeof body.isbn === 'string' ? normaliseIsbn(body.isbn) : '';
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
   const { data: readId, error: limitError } = await admin.rpc('claim_ai_read', { p_user: userData.user.id });
@@ -86,14 +88,18 @@ Deno.serve(async (req) => {
 
   let read: (Details & { readable: boolean }) | null;
   const notes: string[] = [];
+  const sources: string[] = [];
   try {
     read = await readPhotos(apiKey, front, back, lines, categories, notes);
+    sources.push('photos');
   } catch (e) {
+    // The AI failed (busy, slow, refused): still find what we can, from the ISBN the phone read
+    // and the back-cover text, so the person gets a filled-in form instead of an empty one.
     const message = e instanceof Error ? e.message : String(e);
     console.error('reading failed', message);
-    await record('ai_failed', [...notes, message].join('; '));
-    // The AI service's own error message (never includes the key), to help find problems.
-    return json({ error: 'ai_failed', detail: message.slice(0, 300) }, 502);
+    notes.push(`AI failed: ${message.slice(0, 200)}`);
+    read = { ...withoutAi(lines, isbnHint), readable: true };
+    sources.push('text');
   }
   if (!read || !read.readable) {
     await record('unreadable', [...notes, read ? 'readable=false' : 'no answer'].join('; '));
@@ -101,7 +107,7 @@ Deno.serve(async (req) => {
   }
 
   const details: Details = clean(read, categories);
-  const sources = ['photos'];
+  if (!details.isbn && isbnHint) details.isbn = isbnHint; // the AI missed it, the phone didn't
 
   // Fill the gaps from book databases, for this exact ISBN only.
   if (details.isbn && (!details.title || !details.author || !details.publisher || !details.categories.length)) {
@@ -111,7 +117,8 @@ Deno.serve(async (req) => {
       if (!details.title && found.title) details.title = found.title;
       if (!details.author && found.author) details.author = found.author;
       if (!details.publisher && found.publisher) details.publisher = found.publisher;
-      if (!details.categories.length && found.subjects.length) {
+      // (Only when the AI is working: if it just failed, asking it again would only add waiting.)
+      if (!details.categories.length && found.subjects.length && sources.includes('photos')) {
         try {
           details.categories = (await pickCategories(apiKey, details, found.subjects, categories))
             .filter((c) => categories.includes(c)).slice(0, 3);
@@ -124,7 +131,12 @@ Deno.serve(async (req) => {
   const found = (['title', 'author', 'publisher', 'isbn', 'summary'] as const).filter((k) => details[k]);
   if (details.categories.length) found.push('categories' as never);
   notes.push(`found: ${found.join(', ') || 'nothing'}`);
-  await record('ok', notes.join('; '));
+  // Without the AI, a result only if something useful was found.
+  if (!sources.includes('photos') && !details.title && !details.summary) {
+    await record('ai_failed', notes.join('; '));
+    return json({ error: 'ai_failed' }, 502);
+  }
+  await record(sources.includes('photos') ? 'ok' : 'fallback', notes.join('; '));
   return json({ status: 'ok', details, sources });
 });
 
@@ -223,6 +235,36 @@ function applyFixes(lines: Line[], fixes: unknown) {
   return applied;
 }
 
+// Without the AI: the ISBN from the phone, the language and a best guess at the description from
+// the back-cover text (the paragraphs that read like prose; review quotes, ISBN, price and web
+// lines left out). Title, author and publisher then come from the ISBN lookup. Keep in step with
+// src/lib/bookFallback.js (the phone's own fallback).
+function withoutAi(lines: Line[], isbn: string): Details {
+  // 10+ digits is a phone or barcode number (dates like "1937-1945" have fewer).
+  const junk = (t: string) => /ISBN|www\.|https?:|@|€|τηλ\.|tel\./i.test(t) || (t.match(/\d/g) || []).length >= 10;
+  const paragraphs: { p: number; idx: number[] }[] = [];
+  lines.forEach(({ t, p }, i) => {
+    if (junk(t)) return;
+    const last = paragraphs[paragraphs.length - 1];
+    if (last && last.p === p) last.idx.push(i); else paragraphs.push({ p, idx: [i] });
+  });
+  const picked = paragraphs
+    .filter(({ idx }) => {
+      const text = summaryFrom(lines, idx);
+      const quote = /^[«"“„]/.test(text) || /[»"”]\s*[-–—]?\s*\S{0,30}$/.test(text);
+      return text.split(/\s+/).length >= 8 && !quote;
+    })
+    .flatMap(({ idx }) => idx);
+  const text = lines.map((l) => l.t).join(' ');
+  const greek = (text.match(/\p{Script=Greek}/gu) || []).length, latin = (text.match(/[A-Za-z]/g) || []).length;
+  return {
+    title: '', author: '', publisher: '', isbn,
+    language: greek >= latin ? 'el' : 'en',
+    summary: summaryFrom(lines, picked),
+    categories: [],
+  };
+}
+
 // Puts the summary together from the chosen lines: lines of one paragraph are joined (a word split
 // with a hyphen at the end of a line is rejoined), paragraphs are separated by a blank line.
 function summaryFrom(lines: Line[], picked: unknown) {
@@ -265,69 +307,105 @@ Description: ${d.summary.slice(0, 1500)}` }],
 
 // Calls the Gemini API for a JSON answer in the given shape, going down MODELS when a model is
 // busy (429/503), unavailable (404) or too slow. Other errors (e.g. a bad key) stop right away.
+//
+// Hedged: the first model starts at once; if it hasn't answered within HEDGE_AFTER_MS (or it
+// fails), the next one starts too, and so on. The first good answer wins and the others are
+// cancelled. On a busy day this turns a 90 s wait (one slow model after another) into the time
+// of the fastest model.
 async function gemini(apiKey: string, system: string, parts: unknown[], schema: unknown, notes: string[] = []) {
   const started = Date.now();
-  const deadline = started + TOTAL_BUDGET_MS;
   const problems: string[] = [];
+  const controllers: AbortController[] = [];
   let lightThinking = true; // dropped if a model doesn't accept the setting
-  for (let m = 0; m < MODELS.length; m++) {
-    const model = MODELS[m];
-    const left = deadline - Date.now();
-    if (left < 5000) break;
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), Math.min(m === 0 ? FIRST_CALL_TIMEOUT_MS : CALL_TIMEOUT_MS, left));
+
+  // One model, once (plus one retry without the thinking setting if it rejects it).
+  const attempt = async (model: string, ctrl: AbortController): Promise<unknown> => {
+    const timer = setTimeout(() => ctrl.abort(), CALL_TIMEOUT_MS);
     try {
-      const generationConfig: Record<string, unknown> = { temperature: 0, responseMimeType: 'application/json', responseSchema: schema };
-      // Reading and copying needs little reasoning; less "thinking" makes the answer much faster.
-      if (lightThinking) generationConfig.thinkingConfig = { thinkingLevel: 'low' };
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: 'POST',
-        signal: ctrl.signal,
-        headers: { 'x-goog-api-key': apiKey, 'content-type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: system }] },
-          contents: [{ role: 'user', parts }],
-          generationConfig,
-        }),
-      });
-      if (res.status === 429 || res.status === 404 || res.status >= 500) {
-        problems.push(`${model}: ${res.status}`);
-        continue;
-      }
-      if (!res.ok) {
-        const body = (await res.text()).slice(0, 300);
-        if (res.status === 400 && lightThinking && /thinking/i.test(body)) {
-          // This model doesn't take the setting: ask it again without.
-          lightThinking = false;
-          notes.push(`${model}: no thinking setting`);
-          m--;
-          continue;
+      for (;;) {
+        const generationConfig: Record<string, unknown> = { temperature: 0, responseMimeType: 'application/json', responseSchema: schema };
+        // Reading needs little reasoning; less "thinking" makes the answer much faster.
+        const withThinking = lightThinking;
+        if (withThinking) generationConfig.thinkingConfig = { thinkingLevel: 'low' };
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: 'POST',
+          signal: ctrl.signal,
+          headers: { 'x-goog-api-key': apiKey, 'content-type': 'application/json' },
+          body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts }], generationConfig }),
+        });
+        if (res.status === 429 || res.status === 404 || res.status >= 500) throw new Retry(`${model}: ${res.status}`);
+        if (!res.ok) {
+          const body = (await res.text()).slice(0, 300);
+          if (res.status === 400 && withThinking && /thinking/i.test(body)) {
+            lightThinking = false; // this model doesn't take the setting: ask it again without
+            notes.push(`${model}: no thinking setting`);
+            continue;
+          }
+          throw new Error(`Gemini API ${res.status} (${model}): ${body}`); // e.g. a bad key: stop
         }
-        throw new Error(`Gemini API ${res.status} (${model}): ${body}`);
-      }
-      const data = await res.json();
-      notes.push(`${model} answered in ${Math.round((Date.now() - started) / 1000)}s`);
-      const candidate = data.candidates?.[0];
-      const text = (candidate?.content?.parts || []).map((p: { text?: string }) => p.text || '').join('');
-      const reason = candidate?.finishReason || data.promptFeedback?.blockReason || '';
-      if (['RECITATION', 'SAFETY', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'OTHER'].includes(reason) && (!text || reason === 'RECITATION')) {
-        throw new BlockedError(`${model}: ${reason}`);
-      }
-      if (!text) { problems.push(`${model}: empty answer (${reason || 'no reason'})`); continue; }
-      try { return JSON.parse(text); } catch {
-        problems.push(`${model}: unreadable answer (${reason || 'no reason'})`);
-        continue;
+        const data = await res.json();
+        const candidate = data.candidates?.[0];
+        const text = (candidate?.content?.parts || []).map((p: { text?: string }) => p.text || '').join('');
+        const reason = candidate?.finishReason || data.promptFeedback?.blockReason || '';
+        if (['RECITATION', 'SAFETY', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'OTHER'].includes(reason) && (!text || reason === 'RECITATION')) {
+          throw new BlockedError(`${model}: ${reason}`);
+        }
+        if (!text) throw new Retry(`${model}: empty answer (${reason || 'no reason'})`);
+        try {
+          const parsed = JSON.parse(text);
+          notes.push(`${model} answered in ${Math.round((Date.now() - started) / 1000)}s`);
+          return parsed;
+        } catch {
+          throw new Retry(`${model}: unreadable answer (${reason || 'no reason'})`);
+        }
       }
     } catch (e) {
-      if (ctrl.signal.aborted) { problems.push(`${model}: too slow`); continue; }
-      if (e instanceof BlockedError) { notes.push(...problems); throw e; }
+      if (ctrl.signal.aborted && !(e instanceof Retry)) throw new Retry(`${model}: too slow`);
       throw e;
     } finally {
       clearTimeout(timer);
     }
-  }
-  throw new Error(`No usable answer: ${problems.join(', ') || 'out of time'}`);
+  };
+
+  return await new Promise((resolve, reject) => {
+    let next = 0, running = 0, done = false;
+    let hedge: ReturnType<typeof setTimeout> | undefined;
+    const overall = setTimeout(() => finish(new Error(`No usable answer: ${[...problems, 'out of time'].join(', ')}`)), TOTAL_BUDGET_MS);
+    const finish = (err: unknown, value?: unknown) => {
+      if (done) return;
+      done = true;
+      clearTimeout(overall); clearTimeout(hedge);
+      controllers.forEach((c) => c.abort()); // cancel the models still working
+      if (err) reject(err); else resolve(value);
+    };
+    const launch = () => {
+      if (done) return;
+      if (next >= MODELS.length) {
+        if (!running) finish(new Error(`No usable answer: ${problems.join(', ') || 'out of time'}`));
+        return;
+      }
+      const model = MODELS[next++];
+      const ctrl = new AbortController();
+      controllers.push(ctrl);
+      running++;
+      clearTimeout(hedge);
+      hedge = setTimeout(launch, HEDGE_AFTER_MS); // no answer yet: bring in the next model too
+      attempt(model, ctrl).then(
+        (value) => { running--; finish(null, value); },
+        (e) => {
+          running--;
+          if (done) return;
+          if (e instanceof Retry) { problems.push(e.message); launch(); } // busy or slow: next model now
+          else { notes.push(...problems); finish(e); }                    // blocked or a real error
+        },
+      );
+    };
+    launch();
+  });
 }
+
+// A model was busy, slow or gave an unusable answer: worth trying the next one.
+class Retry extends Error {}
 
 // ---------------------------------------------------------------------------------------------
 // Cleaning and ISBN lookups
