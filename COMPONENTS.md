@@ -14,7 +14,7 @@ Reuse or extend what exists; only build new when nothing here covers it.
 | Component | File | States seen | Variants | What it renders | Missing |
 |---|---|---|---|---|---|
 | `Button` | src/components/Button.jsx | — | pill | — | hover, focus-visible, disabled |
-| `AvatarMenu` | src/components/AvatarMenu.jsx | — | — | admins) and "Sign out". | — |
+| `AvatarMenu` | src/components/AvatarMenu.jsx | — | — | `items` ([{ key, label, onSelect }], e.g. | — |
 | `BookCard` | src/components/BookCard.jsx | — | — | — | — |
 | `BookCardSkeleton` | src/components/BookCard.jsx | — | — | — | — |
 | `BookDetail` | src/components/BookDetail.jsx | error | — | `actions` (only for your own books): { onEdit, onAddBack, onDelete }. | — |

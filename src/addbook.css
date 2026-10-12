@@ -200,6 +200,11 @@ dialog.flow-dialog::backdrop { background: rgba(0, 0, 0, .4); }
 .field textarea { resize: vertical; min-height: 120px; line-height: 1.5; }
 .field input:focus, .field textarea:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
 .field.has-error input { border-color: #c13515; }
+/* Read-only value (e.g. the Google email): greyed, same size. iOS fades disabled text, so set it. */
+.field input:disabled {
+  background: var(--surface); border-color: var(--line); color: var(--muted);
+  -webkit-text-fill-color: var(--muted); opacity: 1; cursor: default;
+}
 .field-error { display: block; margin-top: 6px; font-size: 13px; color: #c13515; }
 .field .select-pill select { min-width: 160px; font-size: 16px; }
 
@@ -248,3 +253,7 @@ dialog.confirm::backdrop { background: rgba(0, 0, 0, .4); }
 .review-facts dd { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
 .review-summary { margin: 0; font-size: 15px; line-height: 1.65; white-space: pre-line; }
 .review-edit { margin-top: 22px; }
+
+/* ChoiceChips (Field.jsx): a radio button inside each chip; 44px tall to tap; focus ring on the chip */
+.chip-choice { display: inline-flex; align-items: center; min-height: 44px; }
+.chip-choice:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }

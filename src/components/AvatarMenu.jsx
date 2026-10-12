@@ -1,9 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useT } from '../i18n/index.jsx';
 
-// Round avatar (Google photo, or the first letter of the name) opening a small menu with the
-// person's name, then `items` ([{ key, label, onSelect }], e.g. My profile, Invite friends for
-// admins) and "Sign out".
+// Round avatar (Google photo, or the first letter of the name) opening a small menu with
+// `items` ([{ key, label, onSelect }], e.g. My profile, Invite friends) and "Sign out".
 export default function AvatarMenu({ name, email, photoUrl, items = [], onSignOut }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -40,10 +39,6 @@ export default function AvatarMenu({ name, email, photoUrl, items = [], onSignOu
       </button>
       {open && (
         <div className="menu" id={menuId} role="menu">
-          <div className="menu-head">
-            <div className="menu-name">{name}</div>
-            {email && <div className="menu-email">{email}</div>}
-          </div>
           {[...items, { key: 'signout', label: t('auth.signOut'), onSelect: onSignOut }].map((item, i) => (
             <button key={item.key} type="button" role="menuitem" className="menu-item" autoFocus={i === 0} onClick={() => { setOpen(false); item.onSelect(); }}>
               {item.label}

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '../i18n/index.jsx';
 import { APP_NAME_AFTER_SE } from '../config.js';
 import Button from '../components/Button.jsx';
-import Field, { Checkbox } from '../components/Field.jsx';
+import { Checkbox } from '../components/Field.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import {
   createInvite, listInvites, listMembers, removeMember, inviteUrl,
@@ -12,13 +12,13 @@ const DAY = 24 * 60 * 60 * 1000;
 // remove-member error codes with their own message (members.errors.*)
 const REMOVE_ERRORS = ['not_signed_in', 'not_allowed', 'cannot_remove_self', 'not_a_member'];
 
-// "/invites" (every member): make an invite link and send it, and see your invitations and their
-// status. Admins also see the members, with removing someone (the database checks admin itself).
+// "/invites" (every member): a link ready to copy or share (your newest unused one, or a new one),
+// and your invitations with their status. Admins also see the members, with removing someone
+// (the database checks admin itself).
 export default function InvitesPage({ me, profiles, onToast, onMembersChanged }) {
   const { t, lang } = useI18n();
-  const [note, setNote] = useState('');
   const [creating, setCreating] = useState(false);
-  const [fresh, setFresh] = useState(null);          // the invite just made: { token, note }
+  const [readyToken, setReadyToken] = useState(null); // the link shown at the top
   const [invites, setInvites] = useState(null);
   const [members, setMembers] = useState(null);
   const [error, setError] = useState(null);
@@ -34,31 +34,43 @@ export default function InvitesPage({ me, profiles, onToast, onMembersChanged })
       const [inv, mem] = await Promise.all([listInvites(), me.is_admin ? listMembers() : null]);
       setInvites(inv);
       setMembers(mem);
+      return inv;
     } catch (e) {
       setError(t('invites.error', { message: e.message || String(e) }));
+      return null;
     }
   }, [t, me.is_admin]);
-  useEffect(() => { load(); }, [load]);
 
-  const date = (iso) => new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso));
-  const nameOf = (id) => profiles?.find((p) => p.id === id)?.display_name || members?.find((m) => m.user_id === id)?.display_name;
-
-  const create = async (e) => {
-    e.preventDefault();
-    if (creating) return;
+  const newLink = useCallback(async () => {
     setCreating(true);
     setError(null);
     try {
-      const inv = await createInvite(note.trim());
-      setFresh({ token: inv.token, note: note.trim() });
-      setNote('');
+      const inv = await createInvite();
+      setReadyToken(inv.token);
       await load();
     } catch (err) {
       setError(err.message === 'too_many_pending' ? t('invites.tooMany') : t('invites.error', { message: err.message || String(err) }));
     } finally {
       setCreating(false);
     }
-  };
+  }, [load, t]);
+
+  // On opening: show the newest unused link, or make one. (Once per visit, even when React runs
+  // effects twice in development.)
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    load().then((inv) => {
+      if (!inv) return;
+      const pending = inv.find((i) => i.status === 'pending');
+      if (pending) setReadyToken(pending.token);
+      else newLink();
+    });
+  }, [load, newLink]);
+
+  const date = (iso) => new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso));
+  const nameOf = (id) => profiles?.find((p) => p.id === id)?.display_name || members?.find((m) => m.user_id === id)?.display_name;
 
   const confirmRemove = async () => {
     setBusy(true);
@@ -100,19 +112,23 @@ export default function InvitesPage({ me, profiles, onToast, onMembersChanged })
         <p className="subtitle">{t('invites.intro')}</p>
       </div>
 
-      <form className="invite-new" onSubmit={create}>
-        <Field label={t('invites.noteLabel')} hint={t('invites.noteHint')} value={note} onChange={(e) => setNote(e.target.value)} maxLength={80} autoComplete="off" />
-        <Button type="submit" variant="primary" aria-busy={creating}>{creating ? t('invites.creating') : t('invites.create')}</Button>
-      </form>
-      {error && <p ref={errorRef} className="flow-error" role="alert">{error}</p>}
-
-      {fresh && (
-        <section className="invite-fresh" aria-live="polite">
-          <p className="invite-fresh-title">{fresh.note ? t('invites.readyFor', { name: fresh.note }) : t('invites.ready')}</p>
-          <p className="invite-link">{inviteUrl(fresh.token)}</p>
-          <ShareButtons token={fresh.token} />
-        </section>
+      <section className="invite-fresh" aria-live="polite" aria-busy={!readyToken}>
+        {readyToken ? (
+          <>
+            <p className="invite-fresh-title">{t('invites.ready')}</p>
+            <p className="invite-link">{inviteUrl(readyToken)}</p>
+            <ShareButtons token={readyToken} />
+          </>
+        ) : (
+          <p className="invite-fresh-title">{t('invites.preparing')}</p>
+        )}
+      </section>
+      {readyToken && (
+        <Button variant="link" className="invite-another" onClick={() => { if (!creating) newLink(); }} aria-busy={creating}>
+          {creating ? t('invites.creating') : t('invites.another')}
+        </Button>
       )}
+      {error && <p ref={errorRef} className="flow-error" role="alert">{error}</p>}
 
       <section className="invites-section">
         <h2 className="shelf-heading">{t('invites.listTitle')}</h2>
@@ -121,8 +137,7 @@ export default function InvitesPage({ me, profiles, onToast, onMembersChanged })
           {(invites || []).map((inv) => (
             <li key={inv.token} className={`row-item is-${inv.status}`}>
               <div className="row-main">
-                <p className="row-title">{inv.note || t('invites.noNote')}</p>
-                <p className="row-meta">{t('invites.created', { date: date(inv.created_at) })}</p>
+                <p className="row-title">{t('invites.created', { date: date(inv.created_at) })}</p>
                 <p className={`row-status is-${inv.status}`}>{status(inv)}</p>
               </div>
               {inv.status === 'pending' && (

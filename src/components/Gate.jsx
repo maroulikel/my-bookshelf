@@ -115,17 +115,14 @@ export function InviteGate({ token, signedIn, email, onSignIn, onSwitchAccount, 
   );
 }
 
-// First time in, right after joining: one screen with their name and shelf titles, then their
-// (empty) shelf.
-export function Welcome({ profile, onSubmit }) {
+// First time in, right after joining: they add their name, then see their (empty) shelf.
+export function Welcome({ onSubmit }) {
   const t = useT();
   return (
     <GateLayout>
       <h1>{t('welcome.title')}</h1>
       <p className="gate-text">{t('welcome.text')}</p>
       <ProfileForm
-        guess
-        initial={{ displayName: profile.display_name }}
         submitLabel={t('welcome.go')}
         onSubmit={onSubmit}
       />

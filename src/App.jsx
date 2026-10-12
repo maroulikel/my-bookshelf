@@ -233,7 +233,6 @@ export default function App() {
   if (!me.onboarded_at) {
     return (
       <Welcome
-        profile={me}
         onSubmit={async (values) => {
           await saveProfile(userId, { ...values, finishWelcome: true });
           await reloadProfiles();
@@ -257,7 +256,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<MyShelfPage me={me} books={myBooks} error={error} onOpen={openBook} onAdd={() => setFlow({ mode: 'add' })} highlightId={highlightId} />} />
         <Route path="/friends" element={<FriendsPage me={me} profiles={profiles} books={friendsBooks} error={error} onOpen={openBook} />} />
-        <Route path="/profile" element={<ProfilePage me={me} onSave={saveMyProfile} />} />
+        <Route path="/profile" element={<ProfilePage me={me} email={session?.user?.email} onSave={saveMyProfile} />} />
         <Route
           path="/invites"
           element={<InvitesPage me={me} profiles={profiles} onToast={showToast} onMembersChanged={() => setReloadKey((k) => k + 1)} />}

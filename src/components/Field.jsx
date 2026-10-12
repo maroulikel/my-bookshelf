@@ -28,3 +28,28 @@ export function Checkbox({ label, className, ...props }) {
     </label>
   );
 }
+
+// Pick one of a few options, shown as chips (like the season chips): native radio buttons, so
+// arrow keys and screen readers work as usual. The chosen chip is outlined.
+//   <ChoiceChips legend name value options={[{ value, label }]} onChange(value) error>
+export function ChoiceChips({ legend, name, value, options, onChange, error }) {
+  const id = useId();
+  const errorId = error ? `${id}-error` : undefined;
+  return (
+    <fieldset className={['field', error ? 'has-error' : ''].filter(Boolean).join(' ')} aria-describedby={errorId}>
+      <legend className="field-label">{legend}</legend>
+      <div className="chips season-chips">
+        {options.map((o) => (
+          <label key={o.value} className={`chip chip-choice${value === o.value ? ' is-on' : ''}`}>
+            <input
+              type="radio" className="visually-hidden" name={name || id} value={o.value}
+              checked={value === o.value} onChange={() => onChange(o.value)} aria-invalid={error ? true : undefined}
+            />
+            {o.label}
+          </label>
+        ))}
+      </div>
+      {error && <span className="field-error" id={errorId}>{error}</span>}
+    </fieldset>
+  );
+}

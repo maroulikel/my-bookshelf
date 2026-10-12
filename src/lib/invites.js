@@ -41,10 +41,10 @@ export async function redeemInvite(token) {
   return data;
 }
 
-// ----- Admin -----
+// ----- Making and listing invites (any member) -----
 
-export async function createInvite(note) {
-  const { data, error } = await supabase.rpc('create_invite', { p_note: note || null });
+export async function createInvite() {
+  const { data, error } = await supabase.rpc('create_invite');
   if (error) {
     if (error.hint === 'too_many_pending' || /too many pending/i.test(error.message)) throw new Error('too_many_pending');
     throw error;
@@ -55,7 +55,7 @@ export async function createInvite(note) {
 // Newest first, each with its status: 'pending' | 'used' | 'expired' | 'revoked'.
 export async function listInvites() {
   const { data, error } = await supabase.from('invites')
-    .select('token, note, created_at, expires_at, used_by, used_at, revoked_at')
+    .select('token, created_at, expires_at, used_by, used_at, revoked_at')
     .order('created_at', { ascending: false });
   if (error) throw error;
   const now = Date.now();
@@ -84,8 +84,8 @@ export async function removeMember(userId, deleteBooks) {
 
 // ----- Profile -----
 
-export async function saveProfile(userId, { displayName, shelfTitleEl, shelfTitleEn, finishWelcome }) {
-  const values = { display_name: displayName, shelf_title_el: shelfTitleEl, shelf_title_en: shelfTitleEn };
+export async function saveProfile(userId, { displayName, gender, shelfTitleEl, shelfTitleEn, finishWelcome }) {
+  const values = { display_name: displayName, gender, shelf_title_el: shelfTitleEl, shelf_title_en: shelfTitleEn };
   if (finishWelcome) values.onboarded_at = new Date().toISOString();
   // .select() so a silently-ignored update (0 rows) counts as a failure too.
   const { data, error } = await supabase.from('profiles').update(values).eq('id', userId).select('id');
@@ -93,21 +93,24 @@ export async function saveProfile(userId, { displayName, shelfTitleEl, shelfTitl
   if (!data?.length) throw new Error('Profile not updated');
 }
 
-// A first guess at the shelf titles from a first name. Greek needs the genitive, which depends on
-// the name's ending, so it's only a guess the person can edit:
-//   -α / -η / -ω (and Latin -a)  → "Η βιβλιοθήκη της Μαρίας / Χρυσάνθης"
-//   -ος → του …ου (Γιώργος → Γιώργου),  -ης → του …η (Γιάννης → Γιάννη),  -ας → του …α (Κώστας → Κώστα)
-//   anything else → "Η βιβλιοθήκη του {name}"
-export function guessShelfTitles(name) {
+// The shelf titles from a first name and gender ('f' | 'm'). Greek needs the genitive:
+//   women: -α / -η / -ω get an -ς (Μαρία → της Μαρίας, Χρυσάνθη → της Χρυσάνθης)
+//   men:   -ος → -ου (Γιώργος → του Γιώργου), -ης → -η (Γιάννης → του Γιάννη), -ας → -α (Κώστας → του Κώστα)
+//   anything else (e.g. a Latin name) stays as it is.
+// Without a gender it guesses from the ending.
+export function guessShelfTitles(name, gender) {
   const n = (name || '').trim();
   const en = n ? `${n}'s bookshelf` : '';
   if (!n) return { el: '', en };
+  const looksMale = /(ος|ός|ης|ής|ας|άς)$/.test(n);
+  const male = gender ? gender === 'm' : looksMale;
   let el;
-  if (/(ος|ός)$/.test(n)) el = `Η βιβλιοθήκη του ${n.slice(0, -2)}${n.endsWith('ός') ? 'ού' : 'ου'}`;
-  else if (/(ης|ής)$/.test(n)) el = `Η βιβλιοθήκη του ${n.slice(0, -1)}`;
-  else if (/(ας|άς)$/.test(n)) el = `Η βιβλιοθήκη του ${n.slice(0, -1)}`;
-  else if (/[αάηήωώ]$/.test(n)) el = `Η βιβλιοθήκη της ${n}ς`;
-  else if (/[aA]$/.test(n)) el = `Η βιβλιοθήκη της ${n}`;
-  else el = `Η βιβλιοθήκη του ${n}`;
-  return { el, en };
+  if (male) {
+    if (/(ος|ός)$/.test(n)) el = `του ${n.slice(0, -2)}${n.endsWith('ός') ? 'ού' : 'ου'}`;
+    else if (/(ης|ής|ας|άς)$/.test(n)) el = `του ${n.slice(0, -1)}`;
+    else el = `του ${n}`;
+  } else {
+    el = /[αάηήωώ]$/.test(n) ? `της ${n}ς` : `της ${n}`;
+  }
+  return { el: `Η βιβλιοθήκη ${el}`, en };
 }
