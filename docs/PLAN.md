@@ -14,7 +14,7 @@ An invite-only app where each person has their own bookshelf (e.g. "Maria's book
 - **AI reading of book photos (Phase 4):** Google Gemini API on its free tier (this is a test project with no budget), called only from a server-side function (Supabase Edge Function). The API key never goes in frontend code or Git. Trade-off accepted: on the free tier Google may use the photos sent to improve its products. Switching to a paid AI later only means changing that one function.
 - **Hosting (later):** Vercel, connected to the private GitHub repo. Vercel builds the app automatically.
 - **Mobile:** a Progressive Web App (Phase 6), installable via "Add to Home Screen". No App Store / Play Store app.
-- **Design:** keep the current look — white minimal style, GFS Didot + Commissioner, covers with 4px corners, drop shadow and spine effect.
+- **Design:** keep the current look — white minimal style, Source Sans 3 + Commissioner, covers with 4px corners, drop shadow and spine effect.
 - **Card hover:** a simple, smooth lift only — `translateY(-4px)` and a slightly larger shadow (`0 12px 24px rgba(0,0,0,0.22)`), 250ms `cubic-bezier(0.22, 1, 0.36, 1)` in, 150ms out. No slide, no second image on the card.
 - **One edition per book:** only the one the person owns and uploads. No second-language editions, no English titles or covers for Greek books (or vice versa). No "Greek edition only" label.
 - **Back cover:** its photo is used to read the summary (Phase 4). It can be shown in the book's detail view, but never on the card.
