@@ -174,7 +174,6 @@ h1 { margin: 0; font-size: 36px; }
   .select-pill select { width: 100%; min-width: 0; text-overflow: ellipsis; }
 }
 
-.shelf-group + .shelf-group { margin-top: 56px; }
 .shelf-heading { margin: 0 0 24px; font-size: 26px; color: var(--ink); }
 
 .empty-state { text-align: center; color: var(--muted); padding: 64px 0; font-size: 16px; }
@@ -278,6 +277,9 @@ main { padding-bottom: 56px; outline: none; }
 }
 .meta { margin: 4px 0 0; font-size: 14px; line-height: 1.35; color: #707070; }
 .cats { margin: 2px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+/* Whose book it is (Friends tab) */
+.owner { display: flex; align-items: center; gap: 4px; margin: 6px 0 0; font-size: 13px; line-height: 1.45; font-weight: 500; color: var(--ink); }
+.owner svg { flex: none; color: var(--muted); }
 
 /* Placeholder cover (when an image is missing) */
 .ph {

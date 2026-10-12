@@ -36,7 +36,7 @@
     "noFriends": "Δεν υπάρχουν ακόμα φίλοι εδώ.",
     "noMatches": "Κανένα βιβλίο δεν ταιριάζει με αυτά τα φίλτρα.",
     "clearFilters": "Καθαρισμός φίλτρων",
-    "shelfHeading": "{shelf} · {count}"
+    "ownerLabel": "Από τη βιβλιοθήκη:"
   },
   "detail": {
     "close": "Κλείσιμο",

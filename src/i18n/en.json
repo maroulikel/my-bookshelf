@@ -36,7 +36,7 @@
     "noFriends": "No friends here yet.",
     "noMatches": "No books match these filters.",
     "clearFilters": "Clear filters",
-    "shelfHeading": "{shelf} · {count}"
+    "ownerLabel": "From the bookshelf of:"
   },
   "detail": {
     "close": "Close",
