@@ -24,7 +24,7 @@ export default function MyShelfPage({ me, books, error, onOpen, onAdd, highlight
     <main className="wrap page" id={TABPANEL_ID} role="tabpanel" aria-labelledby="tab-mine" tabIndex={-1}>
       <div className="page-head page-head-row">
         <div>
-          <h1>{shelfTitle(me, lang)}</h1>
+          <h1 className="shelf-title">{shelfTitle(me, lang)}</h1>
           <p className="subtitle">
             {books ? t('books.count', { count: books.length }) : <span className="skel-text" aria-label={t('books.loading')} />}
           </p>
@@ -46,7 +46,7 @@ export default function MyShelfPage({ me, books, error, onOpen, onAdd, highlight
         <Button
           variant="fab"
           className={scrolled ? undefined : 'is-extended'}
-          icon={Add01Icon} iconSize={22} iconStroke={2.2}
+          icon={Add01Icon} iconSize={26} iconStroke={2.2}
           onClick={onAdd}
           aria-label={t('shelf.addBookFab')}
         >
