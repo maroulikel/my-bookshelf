@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { HugeiconsIcon } from '@hugeicons/react';
-import { Cancel01Icon } from '@hugeicons/core-free-icons';
+import { ArrowLeft01Icon, Cancel01Icon } from '@hugeicons/core-free-icons';
+import Button from '../Button.jsx';
 import { useT } from '../../i18n/index.jsx';
 import PhotoStep from './PhotoStep.jsx';
 import CropScreen from './CropScreen.jsx';
@@ -23,7 +23,8 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
   const [stepIndex, setStepIndex] = useState(0);
   const [photos, setPhotos] = useState({ front: null, back: null }); // { flat, url } for new photos
   const [cropping, setCropping] = useState(null);                     // { which, file }
-  const [backSkipped, setBackSkipped] = useState(false);
+  const cropRef = useRef(null);
+  const [cropStatus, setCropStatus] = useState('loading');            // the crop screen's state
   // When you read it is optional: nothing pre-selected for a new book.
   const [when, setWhen] = useState(() => (book
     ? { season: book.read_season ?? null, year: book.read_year ?? null }
@@ -110,9 +111,10 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
   // A short note above the form when the reading found nothing or not everything.
   const formNote = mode === 'add' ? reading?.note || null : null;
 
+  // Both cover photos are required; "When did you read it?" is optional (Next always works).
   const canGoNext = (() => {
     if (step === 'front') return !!coverPreview;
-    if (step === 'back') return !!backPreview || backSkipped;
+    if (step === 'back') return !!backPreview;
     return true;
   })();
 
@@ -122,15 +124,20 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
   };
   const goBack = () => { if (stepIndex > 0) setStepIndex((i) => i - 1); };
 
-  const cropped = (flat) => {
+  // Done on the crop page: keep the cropped photo and go straight on to the next step. Going
+  // Back to the photo step shows it, to edit or delete. `edit` keeps what's needed to adjust the
+  // crop later.
+  const cropped = (flat, edit) => {
     const preview = resize(flat, { height: 700 }).toDataURL('image/jpeg', 0.85);
     const which = cropping.which;
-    setPhotos((p) => ({ ...p, [which]: { flat, url: preview } }));
-    if (which === 'back') setBackSkipped(false);
+    setPhotos((p) => ({ ...p, [which]: { flat, url: preview, edit } }));
     setCropping(null);
-    // A new photo was the point of this step: move on.
     if (mode !== 'back') setStepIndex((i) => Math.min(i + 1, steps.length - 1));
   };
+  const cropKey = useRef(0);
+  const startCrop = (which, from) => { cropKey.current += 1; setCropping({ which, ...from }); };
+  const removePhoto = (which) => setPhotos((p) => ({ ...p, [which]: null }));
+  const editPhoto = (which) => (photos[which]?.edit ? () => startCrop(which, { edit: photos[which].edit }) : null);
 
   async function save() {
     if (mode !== 'back' && detailsProblems(details).length) { setShowErrors(true); return; }
@@ -178,10 +185,15 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
       }}
     >
       <div className="flow">
+        {cropping ? (
+          // The crop page is its own page: back arrow and its own title, no step dots.
+          <header className="flow-head is-page">
+            <Button variant="close" icon={ArrowLeft01Icon} iconSize={20} iconStroke={1.8} aria-label={t('add.back')} onClick={() => setCropping(null)} disabled={cropStatus === 'working'} />
+            <span className="flow-head-page-title">{t('add.crop.title')}</span>
+          </header>
+        ) : (
         <header className="flow-head">
-          <button type="button" className="close-btn" aria-label={t('detail.close')} onClick={requestClose} disabled={!!saving}>
-            <HugeiconsIcon icon={Cancel01Icon} size={18} strokeWidth={1.6} absoluteStrokeWidth aria-hidden="true" />
-          </button>
+          <Button variant="close" icon={Cancel01Icon} iconSize={18} aria-label={t('detail.close')} onClick={requestClose} disabled={!!saving} />
           {steps.length > 1 && (
             <ol className="step-dots" aria-label={t('add.stepOf', { n: stepIndex + 1, total: steps.length })}>
               {steps.map((s, i) => (
@@ -193,17 +205,33 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
           )}
           <span className="flow-head-title">{title}</span>
         </header>
+        )}
 
         <div className="flow-body" ref={bodyRef}>
           {cropping ? (
-            <CropScreen key={cropping.file.name + cropping.file.lastModified} file={cropping.file} onCancel={() => setCropping(null)} onDone={cropped} />
+            <CropScreen
+              key={cropKey.current}
+              ref={cropRef}
+              file={cropping.file}
+              edit={cropping.edit}
+              onCancel={() => setCropping(null)}
+              onDone={cropped}
+              onStatus={setCropStatus}
+              onRemove={() => {
+                // Delete this photo (and any earlier one for this step): back to the examples.
+                removePhoto(cropping.which);
+                setCropping(null);
+              }}
+            />
           ) : step === 'front' ? (
             <PhotoStep
               kind="front"
               title={t('add.photo.frontTitle')}
               previewUrl={coverPreview}
               previewAlt={t('add.photo.frontTitle')}
-              onFile={(file) => setCropping({ which: 'front', file })}
+              onFile={(file) => startCrop('front', { file })}
+              onEdit={editPhoto('front')}
+              onRemove={photos.front ? () => removePhoto('front') : null}
             />
           ) : step === 'back' ? (
             <PhotoStep
@@ -211,29 +239,41 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
               title={t('add.photo.backTitle')}
               previewUrl={backPreview}
               previewAlt={t('add.photo.backTitle')}
-              onFile={(file) => setCropping({ which: 'back', file })}
-              skip={mode === 'add' && !photos.back ? { onSkip: () => { setBackSkipped(true); setStepIndex((i) => i + 1); } } : null}
+              onFile={(file) => startCrop('back', { file })}
+              onEdit={editPhoto('back')}
+              onRemove={photos.back ? () => removePhoto('back') : null}
             />
           ) : step === 'when' ? (
-            <WhenStep
-              value={when}
-              onChange={setWhen}
-              onSkip={() => { setWhen({ season: null, year: null }); setStepIndex((i) => i + 1); }}
-            />
+            <WhenStep value={when} onChange={setWhen} />
           ) : readingPending ? (
             <div className="flow-center reading">
               <div className="spinner" aria-hidden="true" />
               <p className="flow-note" role="status">{readingSlow ? t('add.review.readingSlow') : t('add.review.reading')}</p>
-              <button type="button" className="link-btn" onClick={() => setDetailsView('form')}>{t('add.review.typeInstead')}</button>
+              <Button variant="link" onClick={() => setDetailsView('form')}>{t('add.review.typeInstead')}</Button>
             </div>
           ) : showReview ? (
-            <ReviewStep value={details} coverUrl={coverPreview} onEdit={() => setDetailsView('form')} />
+            <ReviewStep value={details} coverUrl={coverPreview} backUrl={backPreview} onEdit={() => setDetailsView('form')} />
           ) : (
             <DetailsStep value={details} onChange={setDetails} coverUrl={coverPreview} showErrors={showErrors} note={formNote} />
           )}
         </div>
 
-        {!cropping && (
+        {cropping ? (
+          // The crop page: Back returns to the photo step unchanged, Done keeps this crop.
+          <footer className="flow-foot">
+            <div className="flow-buttons">
+              <Button onClick={() => setCropping(null)} disabled={cropStatus === 'working'}>{t('add.back')}</Button>
+              <Button
+                variant="primary"
+                onClick={() => cropRef.current?.confirm()}
+                disabled={cropStatus !== 'ready' && cropStatus !== 'working'}
+                aria-busy={cropStatus === 'working'}
+              >
+                {cropStatus === 'working' ? t('add.crop.working') : t('add.crop.done')}
+              </Button>
+            </div>
+          </footer>
+        ) : (
           <footer className="flow-foot">
             {saveError && <p className="flow-error" role="alert">{t('add.errors.save', { message: saveError })}</p>}
             {saving && (
@@ -243,16 +283,15 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
             )}
             <div className="flow-buttons">
               {stepIndex > 0
-                ? <button type="button" className="btn-pill" onClick={goBack} disabled={!!saving}>{t('add.back')}</button>
+                ? <Button onClick={goBack} disabled={!!saving}>{t('add.back')}</Button>
                 : <span />}
-              <button
-                type="button"
-                className="btn-pill btn-primary"
+              <Button
+                variant="primary"
                 onClick={goNext}
                 disabled={!!saving || readingPending || (!isLast && !canGoNext) || (mode === 'back' && !photos.back)}
               >
                 {saving ? t('add.saving') : showReview ? t('add.review.approve') : isLast ? t('add.save') : t('add.next')}
-              </button>
+              </Button>
             </div>
           </footer>
         )}

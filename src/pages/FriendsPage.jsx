@@ -6,6 +6,7 @@ import { shelfTitle } from '../lib/shelves.js';
 import { sortByMostRecentlyRead } from '../lib/reading.js';
 import { TABPANEL_ID } from '../components/Tabs.jsx';
 import BookGrid from '../components/BookGrid.jsx';
+import Button from '../components/Button.jsx';
 
 // "/friends" — every other member's books (never mine), filtered by friend and category.
 // Filters live in the URL (?friend=<id>&category=<key>) so a view can be shared or bookmarked.
@@ -80,7 +81,7 @@ export default function FriendsPage({ me, profiles, books, error, onOpen }) {
     content = (
       <div className="empty-state">
         <p>{t('friends.noMatches')}</p>
-        <button type="button" className="btn-pill" onClick={clearFilters}>{t('friends.clearFilters')}</button>
+        <Button onClick={clearFilters}>{t('friends.clearFilters')}</Button>
       </div>
     );
   } else {

@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
+import { CropIcon, Delete02Icon } from '@hugeicons/core-free-icons';
 import { useT } from '../../i18n/index.jsx';
+import Button from '../Button.jsx';
 import PhotoExamples from './PhotoExamples.jsx';
 
 const isTouchDevice = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -8,7 +10,9 @@ const isTouchDevice = () => typeof matchMedia === 'function' && matchMedia('(poi
 // current photo, if there is one), then take / choose / upload. On a computer a photo can also
 // be dropped anywhere on the step.
 // `kind`: 'front' | 'back' (for the examples). `previewUrl`: the current photo, if any.
-export default function PhotoStep({ kind, title, previewUrl, previewAlt, onFile, skip }) {
+// For a photo taken in this flow: `onEdit` reopens the crop page on it, `onRemove` deletes it
+// (to take or choose another); then Edit | Delete replace the take / choose buttons.
+export default function PhotoStep({ kind, title, previewUrl, previewAlt, onFile, onEdit, onRemove }) {
   const t = useT();
   const camera = useRef(null);
   const library = useRef(null);
@@ -30,6 +34,19 @@ export default function PhotoStep({ kind, title, previewUrl, previewAlt, onFile,
     if (file) onFile(file);
   };
 
+  // A photo taken in this flow: Edit | Delete. Otherwise: take / choose (phones) or upload.
+  const actions = onRemove
+    ? [
+      ...(onEdit ? [{ key: 'edit', label: t('add.photo.edit'), icon: CropIcon, onClick: onEdit }] : []),
+      { key: 'delete', label: t('add.photo.delete'), icon: Delete02Icon, onClick: onRemove },
+    ]
+    : touch
+      ? [
+        { key: 'take', primary: true, label: previewUrl ? t('add.photo.retake') : t('add.photo.take'), onClick: () => camera.current.click() },
+        { key: 'library', label: t('add.photo.library'), onClick: () => library.current.click() },
+      ]
+      : [{ key: 'upload', primary: true, label: previewUrl ? t('add.photo.replace') : t('add.photo.upload'), onClick: () => library.current.click() }];
+
   return (
     <div
       className={`photo-step${over ? ' is-over' : ''}`}
@@ -44,31 +61,15 @@ export default function PhotoStep({ kind, title, previewUrl, previewAlt, onFile,
         ? <div className="photo-current"><img src={previewUrl} alt={previewAlt} /></div>
         : <PhotoExamples kind={kind} />}
 
-      <div className="photo-buttons">
-        {touch ? (
-          <>
-            <button type="button" className="btn-pill btn-primary" onClick={() => camera.current.click()}>
-              {previewUrl ? t('add.photo.retake') : t('add.photo.take')}
-            </button>
-            <button type="button" className="btn-pill" onClick={() => library.current.click()}>{t('add.photo.library')}</button>
-          </>
-        ) : (
-          <button type="button" className="btn-pill btn-primary" onClick={() => library.current.click()}>
-            {previewUrl ? t('add.photo.replace') : t('add.photo.upload')}
-          </button>
-        )}
+      <div className={`photo-buttons${onRemove ? ' is-manage' : ''}`}>
+        {actions.map((a) => (
+          <Button key={a.key} variant={a.primary ? 'primary' : 'pill'} icon={a.icon} onClick={a.onClick}>{a.label}</Button>
+        ))}
         {/* Same input, with and without capture: camera vs. photo library on phones. */}
         <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={pick} onCancel={stayOnCancel} />
         <input ref={library} type="file" accept="image/*,.heic,.heif" hidden onChange={pick} onCancel={stayOnCancel} />
       </div>
-      {!touch && <p className="flow-note photo-drop-note">{t('add.photo.dropHere')}</p>}
-
-      {skip && (
-        <div className="skip">
-          <button type="button" className="link-btn" onClick={skip.onSkip}>{t('add.photo.skip')}</button>
-          <p className="flow-note">{t('add.photo.skipNote')}</p>
-        </div>
-      )}
+      {!touch && !onRemove && <p className="flow-note photo-drop-note">{t('add.photo.dropHere')}</p>}
     </div>
   );
 }

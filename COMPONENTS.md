@@ -4,38 +4,39 @@
      adding components. The Reuse Gate (design-intent rule) reads this
      to reuse existing components instead of re-deriving them. -->
 
-Scanned: `src/components` · 21 components
+Scanned: `src/components` · 22 components
 
 **Before building any UI: search this list by the *problem* you're solving.**
 Reuse or extend what exists; only build new when nothing here covers it.
 
 ## src/components
 
-| Component | File | States seen | Variants | What it renders |
-|---|---|---|---|---|
-| `AvatarMenu` | src/components/AvatarMenu.jsx | — | — | with the person's name and "Sign out". |
-| `BookCard` | src/components/BookCard.jsx | — | — | — |
-| `BookCardSkeleton` | src/components/BookCard.jsx | — | — | — |
-| `BookDetail` | src/components/BookDetail.jsx | error | — | `actions` (only for your own books): { onEdit, onAddBack, onDelete }. |
-| `BookGrid` | src/components/BookGrid.jsx | loading | — | — |
-| `ConfirmDialog` | src/components/ConfirmDialog.jsx | disabled | — | A small "Are you sure?" dialog in the app's style. |
-| `Cover` | src/components/Cover.jsx | loading | — | typographic placeholder if there's no image or it fails to load. |
-| `InviteOnly` | src/components/Gate.jsx | disabled, error | — | — |
-| `LoadError` | src/components/Gate.jsx | disabled, error | — | `message` null: still loading (shown blank for a moment). |
-| `SignIn` | src/components/Gate.jsx | disabled, error | — | — |
-| `Tabs` | src/components/Tabs.jsx | — | — | Two main tabs, each with its own URL. |
-| `TABS` | src/components/Tabs.jsx | — | — | — |
-| `Toast` | src/components/Toast.jsx | — | — | A short, gentle message at the bottom of the screen ("Book added"). |
-| `TopBar` | src/components/TopBar.jsx | — | — | tabs become a sticky, full-width segmented control. |
+| Component | File | States seen | Variants | What it renders | Missing |
+|---|---|---|---|---|---|
+| `Button` | src/components/Button.jsx | — | pill | — | hover, focus-visible, disabled |
+| `AvatarMenu` | src/components/AvatarMenu.jsx | — | — | with the person's name and "Sign out". | — |
+| `BookCard` | src/components/BookCard.jsx | — | — | — | — |
+| `BookCardSkeleton` | src/components/BookCard.jsx | — | — | — | — |
+| `BookDetail` | src/components/BookDetail.jsx | error | — | `actions` (only for your own books): { onEdit, onAddBack, onDelete }. | — |
+| `BookGrid` | src/components/BookGrid.jsx | loading | — | — | — |
+| `ConfirmDialog` | src/components/ConfirmDialog.jsx | disabled | — | A small "Are you sure?" dialog in the app's style. | — |
+| `Cover` | src/components/Cover.jsx | loading | — | typographic placeholder if there's no image or it fails to load. | — |
+| `InviteOnly` | src/components/Gate.jsx | disabled, error | — | — | — |
+| `LoadError` | src/components/Gate.jsx | disabled, error | — | `message` null: still loading (shown blank for a moment). | — |
+| `SignIn` | src/components/Gate.jsx | disabled, error | — | — | — |
+| `Tabs` | src/components/Tabs.jsx | — | — | Two main tabs, each with its own URL. | — |
+| `TABS` | src/components/Tabs.jsx | — | — | — | — |
+| `Toast` | src/components/Toast.jsx | — | — | A short, gentle message at the bottom of the screen ("Book added"). | — |
+| `TopBar` | src/components/TopBar.jsx | — | — | tabs become a sticky, full-width segmented control. | — |
 
 ## src/components/addbook
 
-| Component | File | States seen | Variants | What it renders |
-|---|---|---|---|---|
-| `AddBookFlow` | src/components/addbook/AddBookFlow.jsx | disabled, loading, error | — | onSaved(bookId) after a successful save; onClose() to leave without saving. |
-| `CropScreen` | src/components/addbook/CropScreen.jsx | active, disabled, loading, error | — | onDone(flatCanvas) gets the full-resolution, flattened, lightly enhanced result. |
-| `DetailsStep` | src/components/addbook/DetailsStep.jsx | error | — | typed in by hand otherwise, and used for editing a book later. |
-| `PhotoExamples` | src/components/addbook/PhotoExamples.jsx | — | — | `kind`: 'front' (a cover with title and picture) | 'back' (a cover with text and a barcode). |
-| `PhotoStep` | src/components/addbook/PhotoStep.jsx | — | — | `kind`: 'front' | 'back' (for the examples). |
-| `ReviewStep` | src/components/addbook/ReviewStep.jsx | — | — | one tap (the Save button) or to change (opens the same details as an editable form). |
-| `WhenStep` | src/components/addbook/WhenStep.jsx | — | — | year, a live preview, and "Skip this step". |
+| Component | File | States seen | Variants | What it renders | Missing |
+|---|---|---|---|---|---|
+| `AddBookFlow` | src/components/addbook/AddBookFlow.jsx | disabled, loading, error | — | onSaved(bookId) after a successful save; onClose() to leave without saving. | — |
+| `CropScreen` | src/components/addbook/CropScreen.jsx | active, disabled, loading, error | — | onRemove (optional): delete this photo and go back to the photo step. | — |
+| `DetailsStep` | src/components/addbook/DetailsStep.jsx | error | — | typed in by hand otherwise, and used for editing a book later. | — |
+| `PhotoExamples` | src/components/addbook/PhotoExamples.jsx | — | — | `kind`: 'front' (a cover with title and picture) | 'back' (a cover with text and a barcode). | — |
+| `PhotoStep` | src/components/addbook/PhotoStep.jsx | — | — | (to take or choose another); then Edit | Delete replace the take / choose buttons. | — |
+| `ReviewStep` | src/components/addbook/ReviewStep.jsx | — | — | (the Save button) or to change (opens the same details as an editable form). | — |
+| `WhenStep` | src/components/addbook/WhenStep.jsx | — | — | season (or "I don't remember"), and a live preview. | — |

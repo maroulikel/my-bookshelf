@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowLeft01Icon } from '@hugeicons/core-free-icons';
+import Button from './Button.jsx';
 import Cover from './Cover.jsx';
 import { readText } from '../lib/reading.js';
 import { useT } from '../i18n/index.jsx';
@@ -112,12 +112,11 @@ export default function BookDetail({ book, fromShelf, actions, onClose, returnFo
       aria-labelledby="detail-title"
       onCancel={(e) => { e.preventDefault(); close(); }} // Esc
     >
-      <div className="sheet-inner" ref={sheetRef}>
+      <div className={`sheet-inner${b && actions ? ' has-actions' : ''}`} ref={sheetRef}>
         <header className="page-bar">
-          <button type="button" className="back-btn" onClick={close} autoFocus>
-            <HugeiconsIcon icon={ArrowLeft01Icon} size={20} strokeWidth={1.8} absoluteStrokeWidth aria-hidden="true" />
+          <Button variant="back" icon={ArrowLeft01Icon} iconSize={20} iconStroke={1.8} onClick={close} autoFocus>
             {t('detail.backToShelf')}
-          </button>
+          </Button>
         </header>
         {b && (
           <div className="page-body">
@@ -145,18 +144,26 @@ export default function BookDetail({ book, fromShelf, actions, onClose, returnFo
                 <p className="d-desc" lang={b.summary_language || undefined}>{b.summary}</p>
               </>
             )}
-            {actions && (
+            {/* An older book without a back cover photo: add it here (Edit and Delete are in the bar). */}
+            {actions && !b.back_path && (
               <>
                 <hr />
                 <div className="d-actions">
-                  <button type="button" className="btn-pill" onClick={() => actions.onEdit(b)}>{t('actions.edit')}</button>
-                  {!b.back_path && <button type="button" className="btn-pill" onClick={() => actions.onAddBack(b)}>{t('actions.addBack')}</button>}
-                  <button type="button" className="btn-pill btn-danger-quiet" onClick={() => { setDeleteError(null); setConfirmDelete(true); }}>{t('actions.delete')}</button>
+                  <Button onClick={() => actions.onAddBack(b)}>{t('actions.addBack')}</Button>
                 </div>
-                {deleteError && <p className="flow-error" role="alert">{t('actions.deleteError', { message: deleteError })}</p>}
               </>
             )}
           </div>
+        )}
+        {/* Your own book: Edit | Delete stay at the bottom of the screen, half the width each. */}
+        {b && actions && (
+          <footer className="page-actions">
+            {deleteError && <p className="flow-error" role="alert">{t('actions.deleteError', { message: deleteError })}</p>}
+            <div className="page-actions-row">
+              <Button onClick={() => actions.onEdit(b)}>{t('actions.edit')}</Button>
+              <Button variant="danger-quiet" onClick={() => { setDeleteError(null); setConfirmDelete(true); }}>{t('actions.delete')}</Button>
+            </div>
+          </footer>
         )}
         <ConfirmDialog
           open={confirmDelete}

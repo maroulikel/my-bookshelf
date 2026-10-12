@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { HugeiconsIcon } from '@hugeicons/react';
-import { Rotate01Icon } from '@hugeicons/core-free-icons';
+import { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { Delete02Icon, Rotate01Icon } from '@hugeicons/core-free-icons';
 import { useT } from '../../i18n/index.jsx';
+import Button from '../Button.jsx';
 import { loadOpenCV } from '../../lib/opencv.js';
 import {
   fileToCanvas, detectCorners, defaultCorners, rotate90, flatten, enhance, makeCanvas, UnreadableImageError,
@@ -18,10 +18,17 @@ function looksCutOff(corners, w, h) {
 }
 
 // Straighten & crop: shows the photo with 4 draggable corners.
-// onDone(flatCanvas) gets the full-resolution, flattened, lightly enhanced result.
-export default function CropScreen({ file, onCancel, onDone }) {
+// Either a new `file` (corners are detected), or `edit` = { source, corners, initial } to adjust
+// an earlier crop of the same photo (with its rotation and corners).
+// onDone(flatCanvas, { source, corners, initial }) gets the full-resolution, flattened, lightly
+// enhanced result, plus what's needed to edit it again later.
+// The flow's bottom bar holds Done: it calls ref.current.confirm(), and onStatus(status)
+// tells it when the screen is ready or busy.
+// onRemove (optional): delete this photo and go back to the photo step.
+export default function CropScreen({ ref, file, edit, onCancel, onDone, onStatus, onRemove }) {
   const t = useT();
   const [status, setStatus] = useState('loading'); // loading | ready | error | working
+  useEffect(() => { onStatus?.(status); }, [status, onStatus]);
   const [error, setError] = useState(null);
   const [detected, setDetected] = useState(true);
   const [cutOff, setCutOff] = useState(false);
@@ -45,6 +52,16 @@ export default function CropScreen({ file, onCancel, onDone }) {
     let cancelled = false;
     (async () => {
       try {
+        if (edit) {
+          // Adjusting an earlier crop: same photo, same rotation, the corners as they were.
+          const cv = await loadOpenCV();
+          if (cancelled) return;
+          cvRef.current = cv;
+          setup(edit.source, edit.corners);
+          setState((s) => ({ ...s, initial: edit.initial || edit.corners }));
+          setStatus('ready');
+          return;
+        }
         const [cv, source] = await Promise.all([loadOpenCV(), fileToCanvas(file)]);
         if (cancelled) return;
         cvRef.current = cv;
@@ -124,12 +141,15 @@ export default function CropScreen({ file, onCancel, onDone }) {
     try {
       const cv = cvRef.current;
       const flat = enhance(cv, flatten(cv, state.source, state.corners));
-      onDone(flat);
+      onDone(flat, { source: state.source, corners: state.corners, initial: state.initial });
     } catch {
       setError(t('add.errors.process'));
       setStatus('error');
     }
   };
+
+  // Continue (from the bottom bar): ignore repeat presses while it's working.
+  useImperativeHandle(ref, () => ({ confirm: () => { if (status === 'ready') useThis(); } }));
 
   const points = useMemo(() => state?.corners.map((p) => `${p.x},${p.y}`).join(' '), [state]);
   const working = status === 'working';
@@ -154,7 +174,7 @@ export default function CropScreen({ file, onCancel, onDone }) {
     return (
       <div className="flow-center">
         <p className="flow-error" role="alert">{error}</p>
-        <button type="button" className="btn-pill" onClick={onCancel}>{t('add.crop.choseAnother')}</button>
+        <Button onClick={onCancel}>{t('add.crop.choseAnother')}</Button>
       </div>
     );
   }
@@ -164,7 +184,7 @@ export default function CropScreen({ file, onCancel, onDone }) {
       {cutOff ? (
         <div className="crop-retake" role="alert">
           <p>{t('add.crop.cutOff')}</p>
-          <button type="button" className="link-btn" onClick={onCancel}>{t('add.crop.retake')}</button>
+          <Button variant="link" onClick={onCancel}>{t('add.crop.retake')}</Button>
         </div>
       ) : (
         <p className="flow-note">{detected ? t('add.crop.hintDetected') : t('add.crop.hintManual')}</p>
@@ -210,23 +230,13 @@ export default function CropScreen({ file, onCancel, onDone }) {
           </svg>
         </div>
       </div>
-      {/* Rotate and Reset side by side, then Continue across the full width. */}
-      <div className="crop-actions">
-        <div className="crop-secondary">
-          <button type="button" className="btn-pill" onClick={rotate} disabled={working}>
-            <HugeiconsIcon className="btn-icon" icon={Rotate01Icon} size={16} strokeWidth={1.6} absoluteStrokeWidth aria-hidden="true" />
-            {t('add.crop.rotate')}
-          </button>
-          <button type="button" className="btn-pill" onClick={reset} disabled={working}>{t('add.crop.reset')}</button>
-        </div>
-        <button
-          type="button"
-          className="btn-pill btn-primary crop-continue"
-          onClick={() => { if (!working) useThis(); }}
-          aria-busy={working}
-        >
-          {working ? t('add.crop.working') : t('add.crop.continue')}
-        </button>
+      {/* Rotate and Reset side by side, then Delete; Continue is in the flow's bottom bar, like Next. */}
+      <div className={`crop-secondary${onRemove ? ' has-remove' : ''}`}>
+        <Button icon={Rotate01Icon} onClick={rotate} disabled={working}>{t('add.crop.rotate')}</Button>
+        <Button onClick={reset} disabled={working}>{t('add.crop.reset')}</Button>
+        {onRemove && (
+          <Button className="crop-remove" icon={Delete02Icon} iconSize={18} onClick={onRemove} disabled={working} aria-label={t('add.photo.remove')} />
+        )}
       </div>
     </div>
   );
