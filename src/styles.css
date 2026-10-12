@@ -24,6 +24,7 @@
   --ease: cubic-bezier(.2, .8, .2, 1);   /* ease-out */
   --lift-ease: cubic-bezier(.22, 1, .36, 1);
   --sans: 'Commissioner', system-ui, sans-serif;
+  --logo-accent: #b5653a;   /* the bar under the logo */
   --serif: 'Source Sans 3', system-ui, sans-serif;   /* title font; the name is kept so existing rules keep working */
   color-scheme: light;
 }
@@ -61,10 +62,18 @@ button { font: inherit; color: inherit; }
 @media (min-width: 744px) { :root { --appbar-h: 68px; } }
 .appbar { background: var(--bg); position: relative; z-index: 30; }
 .appbar-inner { height: var(--appbar-h); display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.brand {
-  font-family: var(--serif); font-weight: 400; font-synthesis: none; letter-spacing: .01em;
-  font-size: 24px; color: var(--ink); text-decoration: none;
+.brand { font-size: 24px; color: var(--ink); text-decoration: none; }
+
+/* The logo (Logo.jsx): lowercase name in Commissioner Light, slightly tight, with a rounded
+   terracotta bar under it, as wide as the word. Sizes follow the font size. */
+.logo {
+  display: inline-block; font-family: var(--sans); font-weight: 300; letter-spacing: -.02em; line-height: 1;
 }
+.logo::after {
+  content: ""; display: block; height: .0625em; min-height: 2px; margin-top: .1em;
+  border-radius: 999px; background: var(--logo-accent);
+}
+.gate-logo { font-size: 32px; }
 .appbar-actions { display: flex; align-items: center; gap: 16px; }
 
 /* A 44px tap area (the link) around the 36px circle (.avatar-face); the margin keeps the bar's layout. */

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { APP_NAME } from '../config.js';
+import Logo from './Logo.jsx';
 import Avatar from './Avatar.jsx';
 import Tabs from './Tabs.jsx';
 
@@ -21,7 +22,7 @@ export default function TopBar({ user, showTabs = true }) {
     <>
       <header className="appbar">
         <div className="wrap appbar-inner">
-          <Link to="/" className="brand">{APP_NAME}</Link>
+          <Link to="/" className="brand" aria-label={APP_NAME}><Logo /></Link>
           <div className="appbar-actions">
             <Avatar name={user.name} email={user.email} photoUrl={user.photoUrl} />
           </div>
