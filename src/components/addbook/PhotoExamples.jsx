@@ -8,18 +8,18 @@ export default function PhotoExamples({ kind = 'front' }) {
   return (
     <div className="photo-examples">
       <figure className="photo-example is-good">
-        <svg viewBox="0 0 120 160" aria-hidden="true">
-          <rect className="ex-surface" width="120" height="160" />
-          <g transform="translate(26 24)"><Book kind={kind} /></g>
+        <svg viewBox="0 0 140 116" aria-hidden="true">
+          <rect className="ex-surface" width="140" height="116" />
+          <g transform="translate(36 8)"><Book kind={kind} /></g>
         </svg>
         <figcaption><Badge good />{t('add.photo.exampleGood')}</figcaption>
       </figure>
       <figure className="photo-example is-bad">
-        <svg viewBox="0 0 120 160" aria-hidden="true">
-          <rect className="ex-surface-busy" width="120" height="160" />
-          {[18, 42, 66, 90, 114, 138].map((y) => <path key={y} className="ex-seam" d={`M0 ${y} L120 ${y - 6}`} />)}
-          {[30, 75].map((x) => <path key={x} className="ex-seam" d={`M${x} 0 V160`} />)}
-          <g transform="translate(62 50) rotate(14)"><Book kind={kind} /></g>
+        <svg viewBox="0 0 140 116" aria-hidden="true">
+          <rect className="ex-surface-busy" width="140" height="116" />
+          {[14, 34, 54, 74, 94, 114].map((y) => <path key={y} className="ex-seam" d={`M0 ${y} L140 ${y - 7}`} />)}
+          {[35, 88].map((x) => <path key={x} className="ex-seam" d={`M${x} 0 V116`} />)}
+          <g transform="translate(76 22) rotate(14)"><Book kind={kind} /></g>
         </svg>
         <figcaption><Badge />{t('add.photo.exampleBad')}</figcaption>
       </figure>
