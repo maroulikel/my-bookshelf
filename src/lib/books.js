@@ -67,7 +67,7 @@ export async function isMember() {
 export async function loadMemberProfiles() {
   const [{ data: members, error: e1 }, { data: profiles, error: e2 }] = await Promise.all([
     supabase.from('members').select('user_id'),
-    supabase.from('profiles').select('id, display_name, shelf_title_el, shelf_title_en, ui_language, is_admin'),
+    supabase.from('profiles').select('id, display_name, shelf_title_el, shelf_title_en, ui_language, is_admin, onboarded_at'),
   ]);
   if (e1) throw e1;
   if (e2) throw e2;

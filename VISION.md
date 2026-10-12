@@ -77,4 +77,4 @@ North star: an invite-only circle of friends who browse each other's bookshelves
 | Component | Canonical file | Required states | Anatomy | Variants |
 |---|---|---|---|---|
 | Button | src/components/Button.jsx | default, hover, focus-visible, disabled | `<Button variant icon>`: a native button with the variant's class (styles in src/styles.css, src/addbook.css), optional Hugeicons icon, text label | pill, primary, danger, danger-quiet, link, fab, back, close, Google sign-in |
-| Input | src/addbook.css | default, focus-visible, error | `.field` with label, optional hint, control, `.field-error` message | text, textarea, select pill |
+| Input | src/components/Field.jsx | default, focus-visible, error | `<Field label hint error>`: `.field` with label, optional hint, the control, `.field-error` message (styles in src/addbook.css) | text, textarea, checkbox, select pill |

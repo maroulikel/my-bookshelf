@@ -1,6 +1,10 @@
 // Full-page screens shown before the bookshelf: signed out, and signed in without an invite.
 import { useT } from '../i18n/index.jsx';
+import { useEffect, useState } from 'react';
 import Button from './Button.jsx';
+import ProfileForm from './ProfileForm.jsx';
+import { APP_NAME, APP_NAME_AFTER_SE } from '../config.js';
+import { adminName, inviteInfo, redeemInvite } from '../lib/invites.js';
 
 const GoogleLogo = () => (
   <svg viewBox="0 0 48 48" aria-hidden="true" width="18" height="18">
@@ -23,7 +27,7 @@ export function SignIn({ onSignIn, busy, error }) {
   const t = useT();
   return (
     <GateLayout>
-      <h1>{t('app.name')}</h1>
+      <h1>{APP_NAME}</h1>
       <p className="subtitle">{t('auth.tagline')}</p>
       <Button variant="google" onClick={onSignIn} disabled={busy}>
         <GoogleLogo /> {t('auth.continueWithGoogle')}
@@ -35,12 +39,99 @@ export function SignIn({ onSignIn, busy, error }) {
 
 export function InviteOnly({ email, onSignOut }) {
   const t = useT();
+  // "Ask {admin} for one", with the admin's own name from the database.
+  const [admin, setAdmin] = useState('');
+  useEffect(() => { adminName().then(setAdmin, () => {}); }, []);
   return (
     <GateLayout>
-      <h1>{t('app.name')}</h1>
-      <p className="gate-text">{t('auth.inviteOnly')}</p>
+      <h1>{APP_NAME}</h1>
+      <p className="gate-text">{admin ? t('auth.inviteOnlyAsk', { name: admin }) : t('auth.inviteOnly')}</p>
       {email && <p className="gate-note">{t('auth.signedInAs', { email })}</p>}
       <Button variant="link" onClick={onSignOut}>{t('auth.signOut')}</Button>
+    </GateLayout>
+  );
+}
+
+// An invite link (/invite/<token>): who sent it, then "Continue with Google"; once signed in,
+// which account they're using and "Accept invite" (or switch to another Google account), so a
+// work account doesn't join by mistake. A link that no longer works says who to ask instead.
+//   onSignIn(): Google sign-in coming back here;  onSwitchAccount(): sign out and sign in again
+//   onJoined(): they're in (joined now, or were a member already)
+export function InviteGate({ token, signedIn, email, onSignIn, onSwitchAccount, onJoined, busy }) {
+  const t = useT();
+  const [info, setInfo] = useState(null);       // { status, inviter } | { error }
+  const [joining, setJoining] = useState(false);
+  const [result, setResult] = useState(null);   // a redeem result that isn't "in"
+
+  useEffect(() => {
+    let cancelled = false;
+    inviteInfo(token).then((i) => { if (!cancelled) setInfo(i); }, (e) => { if (!cancelled) setInfo({ error: e.message || String(e) }); });
+    return () => { cancelled = true; };
+  }, [token]);
+
+  const accept = async () => {
+    if (joining) return;
+    setJoining(true);
+    try {
+      const r = await redeemInvite(token);
+      if (r === 'joined' || r === 'already_member') { onJoined(); return; }
+      setResult(r);
+    } catch (e) {
+      setInfo({ error: e.message || String(e) });
+    } finally {
+      setJoining(false);
+    }
+  };
+
+  const inviter = info?.inviter;
+  const invalid = result || (info && !info.error && info.status !== 'valid');
+  return (
+    <GateLayout>
+      <h1>{APP_NAME}</h1>
+      {!info ? (
+        <p className="gate-note" role="status">{t('invite.checking')}</p>
+      ) : info.error ? (
+        <p className="gate-text" role="alert">{t('invite.error', { message: info.error })}</p>
+      ) : invalid ? (
+        <p className="gate-text" role="alert">{inviter ? t('invite.invalid', { name: inviter }) : t('invite.invalidNoName')}</p>
+      ) : (
+        <>
+          <p className="gate-text">{inviter ? t('invite.intro', { name: inviter, in: APP_NAME_AFTER_SE }) : t('invite.introNoName', { in: APP_NAME_AFTER_SE })}</p>
+          {!signedIn ? (
+            <Button variant="google" onClick={onSignIn} disabled={busy}>
+              <GoogleLogo /> {t('auth.continueWithGoogle')}
+            </Button>
+          ) : (
+            <>
+              <p className="gate-note">{t('invite.signedInAs', { email })}</p>
+              <div className="gate-actions">
+                <Button variant="primary" onClick={accept} aria-busy={joining}>{joining ? t('invite.accepting') : t('invite.accept')}</Button>
+              </div>
+              <p className="gate-note">{t('invite.notYou')}</p>
+              <Button variant="link" onClick={onSwitchAccount}>{t('invite.otherAccount')}</Button>
+            </>
+          )}
+        </>
+      )}
+      {invalid && signedIn && <Button variant="link" onClick={onSwitchAccount}>{t('invite.otherAccount')}</Button>}
+    </GateLayout>
+  );
+}
+
+// First time in, right after joining: one screen with their name and shelf titles, then their
+// (empty) shelf.
+export function Welcome({ profile, onSubmit }) {
+  const t = useT();
+  return (
+    <GateLayout>
+      <h1>{t('welcome.title')}</h1>
+      <p className="gate-text">{t('welcome.text')}</p>
+      <ProfileForm
+        guess
+        initial={{ displayName: profile.display_name }}
+        submitLabel={t('welcome.go')}
+        onSubmit={onSubmit}
+      />
     </GateLayout>
   );
 }
@@ -52,7 +143,7 @@ export function LoadError({ message, onSignOut }) {
   if (!message) return null;
   return (
     <GateLayout>
-      <h1>{t('app.name')}</h1>
+      <h1>{APP_NAME}</h1>
       <p className="gate-text" role="alert">{t('books.loadError', { message })}</p>
       <Button variant="link" onClick={onSignOut}>{t('auth.signOut')}</Button>
     </GateLayout>

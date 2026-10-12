@@ -1,6 +1,5 @@
 {
   "app": {
-    "name": "Το ραφάκι",
     "description": "An invite-only bookshelf for friends."
   },
   "auth": {
@@ -9,10 +8,13 @@
     "inviteOnly": "This bookshelf is invite only. Ask Maria for an invite.",
     "signedInAs": "Signed in as {email}",
     "signOut": "Sign out",
-    "missingConfig": "The app is missing its settings. Copy .env.example to .env, fill it in and restart npm run dev."
+    "missingConfig": "The app is missing its settings. Copy .env.example to .env, fill it in and restart npm run dev.",
+    "inviteOnlyAsk": "You can only join this bookshelf with an invite. Ask {name} for one."
   },
   "menu": {
-    "account": "Account menu"
+    "account": "Account menu",
+    "invites": "Invite friends",
+    "profile": "My profile"
   },
   "tabs": {
     "label": "Bookshelves",
@@ -212,5 +214,89 @@
       },
       "readingSlow": "This is taking longer than usual. You can wait, or type the details in yourself."
     }
+  },
+  "invites": {
+    "title": "Invite friends",
+    "intro": "Each link works once and expires after 14 days.",
+    "noteLabel": "Who is it for?",
+    "noteHint": "Optional, just for you (e.g. Chrisanthi)",
+    "create": "New invite",
+    "creating": "Creating…",
+    "ready": "Your invite is ready. Send it to anyone you like.",
+    "readyFor": "The invite for {name} is ready.",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "share": "Share",
+    "shareText": "Σε προσκαλώ {in}, τη βιβλιοπαρέα μας 📚 {link}",
+    "listTitle": "Your invites",
+    "empty": "You haven’t made any invites yet.",
+    "noNote": "No note",
+    "created": "Created {date}",
+    "status": {
+      "pending_one": "Pending · expires in {count} day",
+      "pending_other": "Pending · expires in {count} days",
+      "pendingToday": "Pending · expires today",
+      "used": "Used by {name}",
+      "usedUnknown": "Used",
+      "expired": "Expired",
+      "revoked": "Revoked"
+    },
+    "revoke": "Revoke invite",
+    "revokeTitle": "Revoke this invite?",
+    "revokeText": "The link will stop working.",
+    "keep": "Back",
+    "revoked": "Invite revoked",
+    "tooMany": "You already have 20 pending invites. Revoke one to make a new one.",
+    "error": "Something went wrong: {message}. Please try again."
+  },
+  "members": {
+    "title": "Members",
+    "joined": "Member since {date}",
+    "you": "you",
+    "remove": "Remove member",
+    "removeTitle": "Remove member: {name}",
+    "removeText": "They lose access straight away, and their books are hidden from everyone. If it was a mistake, a new invite brings it all back.",
+    "deleteBooks": "Also delete their books and photos for good (can’t be undone)",
+    "removing": "Removing…",
+    "removed": "Member removed",
+    "removedWithBooks": "Member and their books deleted",
+    "errors": {
+      "not_signed_in": "Your sign-in has expired. Sign in again and try once more.",
+      "not_allowed": "Only admins can remove members.",
+      "cannot_remove_self": "You can’t remove yourself.",
+      "not_a_member": "This person is no longer a member.",
+      "partial": "The member was removed, but not all of their books and photos were deleted. Nobody can see them, though."
+    }
+  },
+  "invite": {
+    "checking": "Checking your invite…",
+    "intro": "{name} invited you to join {in}: where we look at each other’s bookshelves and share what we read.",
+    "introNoName": "You’re invited to join {in}: where we look at each other’s bookshelves and share what we read.",
+    "signedInAs": "You’re signed in as {email}.",
+    "accept": "Accept invite",
+    "accepting": "Joining…",
+    "otherAccount": "Use a different Google account",
+    "notYou": "Not the right account? You can sign in with another one.",
+    "invalid": "This invite link is no longer valid. Ask {name} for a new one.",
+    "invalidNoName": "This invite link is no longer valid. Ask whoever sent it for a new one.",
+    "error": "We couldn’t check the invite: {message}. Please try again shortly."
+  },
+  "welcome": {
+    "title": "Welcome!",
+    "text": "Tell us what to call you and what to call your bookshelf. You can change these later in your profile.",
+    "go": "Let’s go"
+  },
+  "profile": {
+    "title": "My profile",
+    "name": "Name",
+    "shelfEl": "Bookshelf title (Greek)",
+    "shelfElHint": "E.g. “Η βιβλιοθήκη της Μαρίας”. Check the name’s ending.",
+    "shelfEn": "Bookshelf title (English)",
+    "shelfEnHint": "E.g. “Maria’s bookshelf”",
+    "required": "Please fill this in",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "saved": "Changes saved",
+    "error": "Not saved: {message}. Please try again."
   }
 }

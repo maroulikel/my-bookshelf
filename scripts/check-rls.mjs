@@ -142,6 +142,110 @@ if (adminId) {
   });
 }
 
+// ---------------------------------------------------------------------------
+// Phase 5: invites and members. One transaction (rolled back at the end) with made-up accounts:
+// a non-admin member, two newcomers (A, B) and an anonymous visitor.
+// ---------------------------------------------------------------------------
+if (adminId) {
+  console.log('\n— Phase 5: invites and members (made-up accounts, rolled back)');
+  const memberId = randomUUID(), newA = randomUUID(), newB = randomUUID();
+  // Switch who we are inside the one transaction: 'postgres' (setup), or a role + user id.
+  const become = async (role, sub) => {
+    await client.query('reset role');
+    if (role === 'postgres') return;
+    await client.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify(sub ? { sub, role, aud: 'authenticated' } : { role })]);
+    await client.query(`set local role ${role}`);
+  };
+  const value = async (sql, params = []) => {
+    await client.query('savepoint v');
+    try { const r = await client.query(sql, params); await client.query('release savepoint v'); return r.rows[0] ? Object.values(r.rows[0])[0] : null; }
+    catch (e) { await client.query('rollback to savepoint v'); return `blocked (${e.message})`; }
+  };
+  await client.query('begin');
+  try {
+    // Setup as postgres: three made-up Google accounts, one of them a (non-admin) member.
+    for (const [id, email, name] of [[memberId, 'member@check.test', 'Member Check'], [newA, 'newa@check.test', 'Χρυσάνθη Δοκιμή'], [newB, 'newb@check.test', 'B Check']]) {
+      await client.query(`insert into auth.users (id, email, raw_user_meta_data, aud, role) values ($1, $2, $3, 'authenticated', 'authenticated')`, [id, email, { full_name: name }]);
+    }
+    await client.query(`insert into public.members (user_id) values ($1)`, [memberId]);
+    await client.query(`insert into public.profiles (id, display_name, shelf_title_el, shelf_title_en) values ($1, 'Member', 'Η βιβλιοθήκη μου', 'My bookshelf')`, [memberId]);
+
+    // Admin: create an invite.
+    await become('authenticated', adminId);
+    const token = await value(`select token from public.create_invite('Για τον έλεγχο')`);
+    check(typeof token === 'string' && /^[A-Za-z0-9_-]{43}$/.test(token), `admin can create an invite (43-character URL-safe token)`);
+    check(Number(await value('select count(*) from public.invites')) >= 1, 'admin can read invites');
+
+    // A non-admin member can't do any of it.
+    await become('authenticated', memberId);
+    check(String(await value(`select token from public.create_invite('x')`)).startsWith('blocked'), 'member (not admin) cannot create invites');
+    check(String(await value('select public.revoke_invite($1)', [token])).startsWith('blocked'), 'member (not admin) cannot revoke invites');
+    check(String(await value('select count(*) from public.list_members()')).startsWith('blocked'), 'member (not admin) cannot list members');
+    check(Number(await value('select count(*) from public.invites')) === 0, 'member (not admin) cannot read invites');
+    check(String(await value('insert into public.members (user_id) values ($1) returning user_id', [newB])).startsWith('blocked'), 'member (not admin) cannot add members directly');
+    check(String(await value('delete from public.members where user_id = $1 returning user_id', [adminId])).startsWith('blocked') || (await value('select count(*) from public.members where user_id = $1', [adminId])) === '1', 'member (not admin) cannot remove members directly');
+
+    // Anonymous visitor: may only ask who sent a link and whether it works.
+    await become('anon');
+    const info = await value(`select status || ' / ' || coalesce(inviter, '') from public.invite_info($1)`, [token]);
+    check(String(info).startsWith('valid / '), `anyone with the link sees it is valid and who sent it (${info})`);
+    check(String(await value(`select status from public.invite_info('not-a-real-token')`)) === 'unknown', 'a made-up link shows as unknown');
+    check(String(await value('select public.redeem_invite($1)', [token])).startsWith('blocked'), 'not signed in: cannot redeem');
+    check(String(await value(`select token from public.create_invite('x')`)).startsWith('blocked'), 'not signed in: cannot create invites');
+    check(String(await value('select count(*) from public.invites')).startsWith('blocked'), 'not signed in: cannot read invites');
+
+    // Newcomer A joins with the link.
+    await become('authenticated', newA);
+    check(await value('select public.redeem_invite($1)', [token]) === 'joined', 'newcomer A can join with the link');
+    check(await value('select public.is_member()') === true, 'newcomer A is now a member');
+    check(await value('select display_name from public.profiles where id = $1', [newA]) === 'Χρυσάνθη', 'A got a starting profile from their Google first name');
+    check(await value('select onboarded_at from public.profiles where id = $1', [newA]) === null, 'A still has to see the welcome screen');
+
+    // Newcomer B can't reuse it.
+    await become('authenticated', newB);
+    check(await value('select public.redeem_invite($1)', [token]) === 'used', 'newcomer B cannot use the same link again');
+    check(await value('select public.is_member()') === false, 'newcomer B is not a member');
+
+    // Already a member: let in, invite not used up.
+    await become('authenticated', adminId);
+    const token2 = await value(`select token from public.create_invite(null)`);
+    check(await value('select public.redeem_invite($1)', [token2]) === 'already_member', 'a member opening a link is just let in');
+    check(await value('select used_at from public.invites where token = $1', [token2]) === null, '…and the link is not used up');
+    check(await value('select used_by::text from public.invites where token = $1', [token]) === newA, 'the used link shows who used it');
+
+    // Revoked and expired links.
+    check(await value('select public.revoke_invite($1)', [token2]) === true, 'admin can revoke a pending link');
+    await become('authenticated', newB);
+    check(await value('select public.redeem_invite($1)', [token2]) === 'revoked', 'a revoked link cannot be used');
+    await become('postgres');
+    const token3 = await value(`insert into public.invites (created_by, expires_at) values ($1, now() - interval '1 minute') returning token`, [adminId]);
+    await become('authenticated', newB);
+    check(await value('select public.redeem_invite($1)', [token3]) === 'expired', 'an expired link cannot be used');
+
+    // At most 20 pending invites.
+    await become('authenticated', adminId);
+    let made = 0;
+    for (let i = 0; i < 25; i++) if (!String(await value(`select token from public.create_invite(null)`)).startsWith('blocked')) made++;
+    const pendingNow = Number(await value(`select count(*) from public.invites where used_at is null and revoked_at is null and expires_at > now()`));
+    check(pendingNow === 20, `no more than 20 pending invites (${pendingNow} pending after trying 25 more)`);
+
+    // A removed member's books disappear for everyone.
+    await become('authenticated', newA);
+    await value(`insert into public.books (owner_id, title) values ($1, 'Check book') returning id`, [newA]);
+    await become('authenticated', adminId);
+    check(Number(await value('select count(*) from public.books where owner_id = $1', [newA])) === 1, "admin sees the new member's book");
+    check(Number(await value('select count(*) from public.list_members()')) >= 3, 'admin can list members (with emails)');
+    await become('postgres');
+    await client.query('delete from public.members where user_id = $1', [newA]);
+    await become('authenticated', adminId);
+    check(Number(await value('select count(*) from public.books where owner_id = $1', [newA])) === 0, "after removal, nobody sees their books");
+    await become('authenticated', newA);
+    check(await value('select public.is_member()') === false, 'the removed member has no access');
+  } finally {
+    await client.query('rollback');
+  }
+}
+
 await client.end();
 console.log(failures ? `\n${failures} check(s) FAILED` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
