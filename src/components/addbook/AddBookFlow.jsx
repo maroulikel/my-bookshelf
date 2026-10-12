@@ -244,7 +244,7 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
               <button type="button" className="link-btn" onClick={() => setDetailsView('form')}>{t('add.review.typeInstead')}</button>
             </div>
           ) : showReview ? (
-            <ReviewStep value={details} coverUrl={coverPreview} onEdit={() => setDetailsView('form')} />
+            <ReviewStep value={details} coverUrl={coverPreview} backUrl={backPreview} onEdit={() => setDetailsView('form')} />
           ) : (
             <DetailsStep value={details} onChange={setDetails} coverUrl={coverPreview} showErrors={showErrors} note={formNote} />
           )}
