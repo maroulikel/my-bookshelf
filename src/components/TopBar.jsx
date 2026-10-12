@@ -1,18 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { APP_NAME } from '../config.js';
-import { useT } from '../i18n/index.jsx';
-import AvatarMenu from './AvatarMenu.jsx';
+import Avatar from './Avatar.jsx';
 import Tabs from './Tabs.jsx';
 
-// App header (name left, avatar right) with the two main tabs underneath (only on the shelves;
-// pages like the profile or invites have no tabs). The avatar menu has My profile and Invite
-// friends.
+// App header (name left, avatar right, opening the account page) with the two main tabs
+// underneath (only on the shelves; the account page has no tabs).
 // Desktop: header and tabs both stay at the top. Phones: the header scrolls away and the
 // tabs become a sticky, full-width segmented control. A thin border appears once scrolled.
-export default function TopBar({ user, showTabs = true, onSignOut }) {
-  const t = useT();
-  const navigate = useNavigate();
+export default function TopBar({ user, showTabs = true }) {
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 4);
@@ -21,18 +17,13 @@ export default function TopBar({ user, showTabs = true, onSignOut }) {
     return () => removeEventListener('scroll', onScroll);
   }, []);
 
-  const items = [
-    { key: 'profile', label: t('menu.profile'), onSelect: () => navigate('/profile') },
-    { key: 'invites', label: t('menu.invites'), onSelect: () => navigate('/invites') },
-  ];
-
   return (
     <>
       <header className="appbar">
         <div className="wrap appbar-inner">
           <Link to="/" className="brand">{APP_NAME}</Link>
           <div className="appbar-actions">
-            <AvatarMenu name={user.name} email={user.email} photoUrl={user.photoUrl} items={items} onSignOut={onSignOut} />
+            <Avatar name={user.name} email={user.email} photoUrl={user.photoUrl} />
           </div>
         </div>
       </header>

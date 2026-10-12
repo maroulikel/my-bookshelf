@@ -101,3 +101,16 @@ export function guessShelfTitles(name, gender) {
   }
   return { el: `Η βιβλιοθήκη ${el}`, en };
 }
+
+// ----- Deleting your own account -----
+
+// Deletes your photos and your account for good (the delete-account Edge Function). Throws
+// Error(code), e.g. 'last_admin'.
+export async function deleteAccount() {
+  const { error } = await supabase.functions.invoke('delete-account', { body: {} });
+  if (error) {
+    let code = '';
+    try { code = (await error.context?.json())?.error || ''; } catch { /* ignore */ }
+    throw new Error(code || error.message);
+  }
+}

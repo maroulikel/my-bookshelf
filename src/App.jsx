@@ -7,8 +7,7 @@ import { SignIn, InviteOnly, InviteGate, Welcome, LoadError } from './components
 import { activeTab } from './components/Tabs.jsx';
 import MyShelfPage from './pages/MyShelfPage.jsx';
 import FriendsPage from './pages/FriendsPage.jsx';
-import ProfilePage from './pages/ProfilePage.jsx';
-import InvitesPage from './pages/InvitesPage.jsx';
+import AccountPage from './pages/AccountPage.jsx';
 import { useI18n } from './i18n/index.jsx';
 import { supabase, configError } from './lib/supabase.js';
 import { isMember, loadMemberProfiles, loadShelf, loadFriendsBooks, loadBook, clearSignedUrlCache } from './lib/books.js';
@@ -101,8 +100,7 @@ export default function App() {
     let title = APP_NAME;
     if (status === 'member' && me) {
       if (!me.onboarded_at) title = `${t('welcome.title')} · ${APP_NAME}`;
-      else if (pathname === '/profile') title = `${t('profile.title')} · ${APP_NAME}`;
-      else if (pathname === '/invites') title = `${t('invites.title')} · ${APP_NAME}`;
+      else if (pathname === '/account') title = `${t('account.title')} · ${APP_NAME}`;
       else if (activeTab(pathname).path === '/friends') title = `${t('tabs.friends')} · ${APP_NAME}`;
       else title = shelfTitle(me, lang);
     }
@@ -241,6 +239,11 @@ export default function App() {
       />
     );
   }
+  // Account deleted: the session is gone too; sign out here and go back to the start.
+  const accountDeleted = async () => {
+    await signOut();
+    navigate('/', { replace: true });
+  };
   const saveMyProfile = async (values) => {
     await saveProfile(userId, values);
     await reloadProfiles();
@@ -252,15 +255,26 @@ export default function App() {
 
   return (
     <>
-      <TopBar user={user} showTabs={pathname === '/' || pathname === '/friends'} onSignOut={signOut} />
+      <TopBar user={user} showTabs={pathname === '/' || pathname === '/friends'} />
       <Routes>
         <Route path="/" element={<MyShelfPage me={me} books={myBooks} error={error} onOpen={openBook} onAdd={() => setFlow({ mode: 'add' })} highlightId={highlightId} />} />
         <Route path="/friends" element={<FriendsPage me={me} profiles={profiles} books={friendsBooks} error={error} onOpen={openBook} />} />
-        <Route path="/profile" element={<ProfilePage me={me} email={session?.user?.email} onSave={saveMyProfile} />} />
         <Route
-          path="/invites"
-          element={<InvitesPage me={me} onToast={showToast} onMembersChanged={() => setReloadKey((k) => k + 1)} />}
+          path="/account"
+          element={(
+            <AccountPage
+              me={me}
+              email={session?.user?.email}
+              onSave={saveMyProfile}
+              onToast={showToast}
+              onMembersChanged={() => setReloadKey((k) => k + 1)}
+              onSignOut={signOut}
+              onDeleted={accountDeleted}
+            />
+          )}
         />
+        <Route path="/profile" element={<Navigate to="/account" replace />} />
+        <Route path="/invites" element={<Navigate to="/account" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <BookDetail

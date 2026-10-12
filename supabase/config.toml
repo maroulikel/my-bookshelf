@@ -421,3 +421,7 @@ verify_jwt = false
 # Phase 5: checks the admin sign-in itself (works with the new publishable/secret keys).
 [functions.remove-member]
 verify_jwt = false
+
+# Phase 5: someone deletes their own account; checks the sign-in itself.
+[functions.delete-account]
+verify_jwt = false

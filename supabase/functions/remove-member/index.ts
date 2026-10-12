@@ -13,6 +13,7 @@
 // provided by Supabase.
 
 import { createClient } from 'npm:@supabase/supabase-js@2.117.3';
+import { deleteFolder } from '../_shared/covers.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -57,11 +58,11 @@ Deno.serve(async (req) => {
   let deletedBooks = 0, deletedFiles = 0;
   if (deleteBooks) {
     // Every photo in their folder ({user id}/…, including per-book subfolders), then the books.
-    const paths = await listFolder(admin, target);
-    for (let i = 0; i < paths.length; i += 100) {
-      const { data, error } = await admin.storage.from('covers').remove(paths.slice(i, i + 100));
-      if (error) { console.error('photo delete failed', error.message); return json({ error: 'photos_not_deleted' }, 500); }
-      deletedFiles += data?.length || 0;
+    try {
+      deletedFiles = await deleteFolder(admin, target);
+    } catch (e) {
+      console.error('photo delete failed', (e as Error).message);
+      return json({ error: 'photos_not_deleted' }, 500);
     }
     const { data: books, error: booksError } = await admin.from('books').delete().eq('owner_id', target).select('id');
     if (booksError) { console.error('book delete failed', booksError.message); return json({ error: 'books_not_deleted' }, 500); }
@@ -71,19 +72,3 @@ Deno.serve(async (req) => {
   return json({ ok: true, deleted_books: deletedBooks, deleted_files: deletedFiles });
 });
 
-// All file paths under a folder in the covers bucket, going into subfolders.
-// deno-lint-ignore no-explicit-any
-async function listFolder(admin: any, folder: string): Promise<string[]> {
-  const out: string[] = [];
-  for (let offset = 0; ; offset += 1000) {
-    const { data, error } = await admin.storage.from('covers').list(folder, { limit: 1000, offset });
-    if (error) throw error;
-    for (const item of data || []) {
-      const path = `${folder}/${item.name}`;
-      if (item.id) out.push(path);              // a file
-      else out.push(...await listFolder(admin, path)); // a folder
-    }
-    if (!data || data.length < 1000) break;
-  }
-  return out;
-}

@@ -10,11 +10,6 @@
     "signOut": "Sign out",
     "missingConfig": "The app is missing its settings. Copy .env.example to .env, fill it in and restart npm run dev."
   },
-  "menu": {
-    "account": "Account menu",
-    "invites": "Invite friends",
-    "profile": "My profile"
-  },
   "tabs": {
     "label": "Bookshelves",
     "mine": "My bookshelf",
@@ -215,9 +210,8 @@
     }
   },
   "invites": {
-    "title": "Invite friends",
+    "title": "Invite a friend",
     "intro": "Send your link to as many friends as you like. It’s always the same.",
-    "ready": "Your link",
     "preparing": "Getting your link ready…",
     "copy": "Copy link",
     "copied": "Link copied",
@@ -263,7 +257,6 @@
     "go": "Let’s go"
   },
   "profile": {
-    "title": "My profile",
     "name": "Name",
     "email": "Email",
     "gender": "Gender",
@@ -277,5 +270,19 @@
     "saving": "Saving…",
     "saved": "Changes saved",
     "error": "Not saved: {message}. Please try again."
+  },
+  "account": {
+    "title": "My account",
+    "mine": "My account",
+    "end": "Sign out and delete account",
+    "delete": "Delete account",
+    "deleting": "Deleting…",
+    "deleteTitle": "Delete your account?",
+    "deleteText": "Your profile, all your books and photos, and your invite link will be deleted for good. This can’t be undone.",
+    "errors": {
+      "last_admin": "The only admin’s account can’t be deleted. Make someone else an admin first.",
+      "not_signed_in": "Your sign-in has expired. Sign in again and try once more.",
+      "other": "Your account wasn’t deleted: {message}. Try again."
+    }
   }
 }
