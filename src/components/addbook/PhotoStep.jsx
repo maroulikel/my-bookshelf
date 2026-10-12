@@ -12,7 +12,7 @@ const isTouchDevice = () => typeof matchMedia === 'function' && matchMedia('(poi
 // `kind`: 'front' | 'back' (for the examples). `previewUrl`: the current photo, if any.
 // For a photo taken in this flow: `onEdit` reopens the crop page on it, `onRemove` deletes it
 // (to take or choose another); then Edit | Delete replace the take / choose buttons.
-export default function PhotoStep({ kind, title, previewUrl, previewAlt, onFile, onEdit, onRemove, skip }) {
+export default function PhotoStep({ kind, title, previewUrl, previewAlt, onFile, onEdit, onRemove }) {
   const t = useT();
   const camera = useRef(null);
   const library = useRef(null);
@@ -70,13 +70,6 @@ export default function PhotoStep({ kind, title, previewUrl, previewAlt, onFile,
         <input ref={library} type="file" accept="image/*,.heic,.heif" hidden onChange={pick} onCancel={stayOnCancel} />
       </div>
       {!touch && !onRemove && <p className="flow-note photo-drop-note">{t('add.photo.dropHere')}</p>}
-
-      {skip && (
-        <div className="skip">
-          <Button variant="link" onClick={skip.onSkip}>{t('add.photo.skip')}</Button>
-          <p className="flow-note">{t('add.photo.skipNote')}</p>
-        </div>
-      )}
     </div>
   );
 }

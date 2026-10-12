@@ -25,7 +25,6 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
   const [cropping, setCropping] = useState(null);                     // { which, file }
   const cropRef = useRef(null);
   const [cropStatus, setCropStatus] = useState('loading');            // the crop screen's state
-  const [backSkipped, setBackSkipped] = useState(false);
   // When you read it is optional: nothing pre-selected for a new book.
   const [when, setWhen] = useState(() => (book
     ? { season: book.read_season ?? null, year: book.read_year ?? null }
@@ -100,9 +99,10 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
   // A short note above the form when the reading found nothing or not everything.
   const formNote = mode === 'add' ? reading?.note || null : null;
 
+  // Both cover photos are required; "When did you read it?" is optional (Next always works).
   const canGoNext = (() => {
     if (step === 'front') return !!coverPreview;
-    if (step === 'back') return !!backPreview || backSkipped;
+    if (step === 'back') return !!backPreview;
     return true;
   })();
 
@@ -112,14 +112,15 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
   };
   const goBack = () => { if (stepIndex > 0) setStepIndex((i) => i - 1); };
 
-  // Done on the crop page: back to the photo step, with the cropped photo in place (it can be
-  // edited, deleted, or kept with Next). `edit` keeps what's needed to adjust the crop later.
+  // Done on the crop page: keep the cropped photo and go straight on to the next step. Going
+  // Back to the photo step shows it, to edit or delete. `edit` keeps what's needed to adjust the
+  // crop later.
   const cropped = (flat, edit) => {
     const preview = resize(flat, { height: 700 }).toDataURL('image/jpeg', 0.85);
     const which = cropping.which;
     setPhotos((p) => ({ ...p, [which]: { flat, url: preview, edit } }));
-    if (which === 'back') setBackSkipped(false);
     setCropping(null);
+    if (mode !== 'back') setStepIndex((i) => Math.min(i + 1, steps.length - 1));
   };
   const cropKey = useRef(0);
   const startCrop = (which, from) => { cropKey.current += 1; setCropping({ which, ...from }); };
@@ -229,14 +230,9 @@ export default function AddBookFlow({ mode, book, userId, onClose, onSaved }) {
               onFile={(file) => startCrop('back', { file })}
               onEdit={editPhoto('back')}
               onRemove={photos.back ? () => removePhoto('back') : null}
-              skip={mode === 'add' && !photos.back ? { onSkip: () => { setBackSkipped(true); setStepIndex((i) => i + 1); } } : null}
             />
           ) : step === 'when' ? (
-            <WhenStep
-              value={when}
-              onChange={setWhen}
-              onSkip={() => { setWhen({ season: null, year: null }); setStepIndex((i) => i + 1); }}
-            />
+            <WhenStep value={when} onChange={setWhen} />
           ) : readingPending ? (
             <div className="flow-center reading">
               <div className="spinner" aria-hidden="true" />
