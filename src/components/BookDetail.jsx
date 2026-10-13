@@ -80,7 +80,7 @@ export default function BookDetail({ book, fromShelf, actions, onClose, returnFo
     const sheet = sheetRef.current;
     let startX = 0, startY = 0, dx = 0, mode = null; // mode: null | 'undecided' | 'swipe' | 'scroll'
     const down = (e) => {
-      if (e.pointerType === 'mouse' || e.target.closest('button, a, input, textarea, select')) return;
+      if (e.pointerType === 'mouse' || e.target.closest('button, a, input, textarea, select, dialog.viewer')) return; // the photo viewer has its own swipe
       startX = e.clientX; startY = e.clientY; dx = 0; mode = 'undecided';
     };
     const move = (e) => {
