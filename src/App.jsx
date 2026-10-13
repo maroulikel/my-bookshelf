@@ -79,6 +79,7 @@ export default function App() {
         if (cancelled) return;
         setMyBooks(sortByMostRecentlyRead(mine));
         setFriendsBooks(others);
+        lastRefresh.current = Date.now();
       } catch (e) {
         if (cancelled) return;
         setError(e.message || String(e));
@@ -89,6 +90,27 @@ export default function App() {
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, reloadKey]);
+
+  // Friends add books while this stays open (a phone app can sit for days), so look again when
+  // the app comes back to the front and when the Friends tab opens. At most once every 30 seconds,
+  // quietly: the current books stay on screen until the new ones arrive.
+  const lastRefresh = useRef(0);
+  const refreshFriends = () => {
+    if (status !== 'member' || !friendsBooks || Date.now() - lastRefresh.current < 30000) return;
+    lastRefresh.current = Date.now();
+    Promise.all([loadMemberProfiles(), loadFriendsBooks(userId)])
+      .then(([people, others]) => { setProfiles(people); setFriendsBooks(others); })
+      .catch(() => { lastRefresh.current = 0; /* keep what's shown; try again next time */ });
+  };
+  const refreshFriendsRef = useRef(refreshFriends);
+  refreshFriendsRef.current = refreshFriends;
+  useEffect(() => {
+    const onVisible = () => { if (document.visibilityState === 'visible') refreshFriendsRef.current(); };
+    document.addEventListener('visibilitychange', onVisible);
+    addEventListener('focus', onVisible);
+    return () => { document.removeEventListener('visibilitychange', onVisible); removeEventListener('focus', onVisible); };
+  }, []);
+  useEffect(() => { if (pathname === '/friends') refreshFriendsRef.current(); }, [pathname, friendsBooks === null]);
 
   const me = useMemo(() => profiles?.find((p) => p.id === userId) || null, [profiles, userId]);
 
