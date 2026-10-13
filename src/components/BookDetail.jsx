@@ -6,8 +6,20 @@ import { readText } from '../lib/reading.js';
 import { useT } from '../i18n/index.jsx';
 import { categoryLabel } from '../i18n/categories.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
+import PhotoViewer from './PhotoViewer.jsx';
 
 const CLOSE_MS = 300;
+
+// A cover frame that opens its photo fullscreen. Without a photo (placeholder cover) it stays plain.
+function PhotoFrame({ src, alt, onOpen, children }) {
+  if (!src) return <div className="frame">{children}</div>;
+  return (
+    <div className="frame">
+      <Button variant="link" className="photo-open" aria-label={alt} onClick={() => onOpen({ src, alt })} />
+      {children}
+    </div>
+  );
+}
 
 // Detail view: a full page, shown instantly on phones and sliding in from the right on desktop. Back closes it:
 // the ← button, Esc, the browser/phone back gesture (App handles the history entry), or a swipe
@@ -20,6 +32,7 @@ export default function BookDetail({ book, fromShelf, actions, onClose, returnFo
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(null);
+  const [photo, setPhoto] = useState(null); // { src, alt } of the photo open fullscreen
   const dialogRef = useRef(null);
   const sheetRef = useRef(null);
   const [shown, setShown] = useState(null); // the book currently rendered (kept during the close animation)
@@ -122,12 +135,16 @@ export default function BookDetail({ book, fromShelf, actions, onClose, returnFo
           <div className="page-body">
             <div className={`d-covers${b.backUrl ? '' : ' single'}`}>
               <figure>
-                <div className="frame"><Cover src={b.coverUrl} alt={t('detail.coverOf', { title: b.title })} title={b.title} author={b.author} eager /></div>
+                <PhotoFrame src={b.coverUrl} alt={t('detail.coverOf', { title: b.title })} onOpen={setPhoto}>
+                  <Cover src={b.coverUrl} alt={t('detail.coverOf', { title: b.title })} title={b.title} author={b.author} eager />
+                </PhotoFrame>
                 {b.backUrl && <figcaption>{t('detail.front')}</figcaption>}
               </figure>
               {b.backUrl && (
                 <figure>
-                  <div className="frame"><Cover src={b.backUrl} alt={t('detail.backCoverOf', { title: b.title })} title={b.title} eager /></div>
+                  <PhotoFrame src={b.backUrl} alt={t('detail.backCoverOf', { title: b.title })} onOpen={setPhoto}>
+                    <Cover src={b.backUrl} alt={t('detail.backCoverOf', { title: b.title })} title={b.title} eager />
+                  </PhotoFrame>
                   <figcaption>{t('detail.back')}</figcaption>
                 </figure>
               )}
@@ -165,6 +182,7 @@ export default function BookDetail({ book, fromShelf, actions, onClose, returnFo
             </div>
           </footer>
         )}
+        <PhotoViewer photo={photo} onClose={() => setPhoto(null)} />
         <ConfirmDialog
           open={confirmDelete}
           title={t('actions.deleteTitle')}
