@@ -157,7 +157,8 @@ export default function BookDetail({ book, fromShelf, actions, onClose, returnFo
             <h2 id="detail-title" className="d-title" lang={b.language || undefined}>{b.title}</h2>
             {fromShelf && <p className="d-from">{t('detail.fromShelf', { shelf: fromShelf })}</p>}
             {b.author && <p className="d-sub">{b.author}</p>}
-            {readText(b, t) && <p className="d-sub d-read">{readText(b, t)}</p>}
+            {/* When you read it is only shown on your own books (the only ones that get `actions`). */}
+            {actions && readText(b, t) && <p className="d-sub d-read">{readText(b, t)}</p>}
             <hr />
             {b.categories.length > 0 && <p className="d-sub">{b.categories.map((c) => categoryLabel(t, c)).join(' · ')}</p>}
             {b.summary && (
