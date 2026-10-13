@@ -426,7 +426,7 @@ dialog.viewer {
 }
 dialog.viewer img {
   width: 100%; height: 100%; object-fit: contain; cursor: zoom-out;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  padding: env(safe-area-inset-top) calc(var(--gutter) + env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(var(--gutter) + env(safe-area-inset-left));
 }
 dialog.viewer .close-btn { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; margin: 0; background: var(--bg); box-shadow: var(--shadow-soft); }
 
