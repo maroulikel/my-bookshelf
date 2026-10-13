@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import Button from './Button.jsx';
+import { dropPointerFocus } from '../lib/inputMode.js';
 
 // A small "Are you sure?" dialog in the app's style. Opens when `open` is true.
 // `children` (optional): extra content under the message, e.g. a checkbox.
@@ -8,7 +9,7 @@ export default function ConfirmDialog({ open, title, message, confirmLabel, canc
   const titleId = useId();
   useEffect(() => {
     const d = ref.current;
-    if (open && !d.open) d.showModal();
+    if (open && !d.open) { d.showModal(); dropPointerFocus(); }
     if (!open && d.open) d.close();
   }, [open]);
   return (

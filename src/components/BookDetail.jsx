@@ -7,6 +7,7 @@ import { useT } from '../i18n/index.jsx';
 import { categoryLabel } from '../i18n/categories.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import PhotoViewer from './PhotoViewer.jsx';
+import { dropPointerFocus, usedKeyboard } from '../lib/inputMode.js';
 
 const CLOSE_MS = 300;
 
@@ -44,7 +45,7 @@ export default function BookDetail({ book, fromShelf, actions, onClose, returnFo
     const dialog = dialogRef.current;
     setShown(book);
     closing.current = false;
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) { dialog.showModal(); dropPointerFocus(); }
     document.body.style.overflow = 'hidden';
     sheetRef.current.scrollTop = 0;
     sheetRef.current.style.transform = '';
@@ -70,7 +71,7 @@ export default function BookDetail({ book, fromShelf, actions, onClose, returnFo
       dialog.close();
       document.body.style.overflow = '';
       closing.current = false;
-      returnFocusTo?.current?.focus({ preventScroll: true });
+      if (usedKeyboard()) returnFocusTo?.current?.focus({ preventScroll: true });
       onClose();
     }, instant ? 0 : CLOSE_MS);
   };
