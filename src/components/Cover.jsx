@@ -3,9 +3,14 @@ import { useT } from '../i18n/index.jsx';
 
 // A book cover image that fades in once loaded (no flash) and falls back to a
 // typographic placeholder if there's no image or it fails to load.
+// Covers that have already shown once. Switching tabs remounts the grid; those covers come from
+// the browser cache, so they appear at once instead of fading in again (which looked like flicker).
+const shown = new Set();
+
 export default function Cover({ src, alt, title, author, eager = false }) {
   const t = useT();
-  const [state, setState] = useState('loading'); // loading | loaded | failed
+  const [state, setState] = useState(() => (shown.has(src) ? 'loaded' : 'loading')); // loading | loaded | failed
+  const markLoaded = () => { shown.add(src); setState('loaded'); };
 
   if (!src || state === 'failed') {
     return (
@@ -22,8 +27,8 @@ export default function Cover({ src, alt, title, author, eager = false }) {
       loading={eager ? 'eager' : 'lazy'}
       decoding="async"
       className={state === 'loaded' ? 'is-loaded' : undefined}
-      ref={(img) => { if (img?.complete && img.naturalWidth && state === 'loading') setState('loaded'); }}
-      onLoad={() => setState('loaded')}
+      ref={(img) => { if (img?.complete && img.naturalWidth && state === 'loading') markLoaded(); }}
+      onLoad={markLoaded}
       onError={() => setState('failed')}
     />
   );
