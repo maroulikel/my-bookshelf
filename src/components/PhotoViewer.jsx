@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { ArrowLeft01Icon, ArrowRight01Icon, Cancel01Icon } from '@hugeicons/core-free-icons';
 import Button from './Button.jsx';
 import { useT } from '../i18n/index.jsx';
+import { dropPointerFocus } from '../lib/inputMode.js';
 
 // A book's photos shown fullscreen over the book page. `photos` is [{ src, alt }], `index` the one shown
 // (null = closed). With more than one photo: slide with a swipe, the arrow keys or the two buttons.
@@ -17,7 +18,7 @@ export default function PhotoViewer({ photos, index, onIndex, onClose }) {
 
   useEffect(() => {
     const d = ref.current;
-    if (open && !d.open) d.showModal();
+    if (open && !d.open) { d.showModal(); dropPointerFocus(); }
     if (!open && d.open) d.close();
   }, [open]);
 
