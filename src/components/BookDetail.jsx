@@ -6,8 +6,20 @@ import { readText } from '../lib/reading.js';
 import { useT } from '../i18n/index.jsx';
 import { categoryLabel } from '../i18n/categories.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
+import PhotoViewer from './PhotoViewer.jsx';
 
 const CLOSE_MS = 300;
+
+// A cover frame that opens its photo fullscreen. Without a photo (placeholder cover) it stays plain.
+function PhotoFrame({ src, alt, index, onOpen, children }) {
+  if (!src) return <div className="frame">{children}</div>;
+  return (
+    <div className="frame">
+      <Button variant="link" className="photo-open" aria-label={alt} onClick={() => onOpen(index)} />
+      {children}
+    </div>
+  );
+}
 
 // Detail view: a full page, shown instantly on phones and sliding in from the right on desktop. Back closes it:
 // the ← button, Esc, the browser/phone back gesture (App handles the history entry), or a swipe
@@ -20,6 +32,7 @@ export default function BookDetail({ book, fromShelf, actions, onClose, returnFo
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(null);
+  const [photo, setPhoto] = useState(null); // index of the photo open fullscreen, or null
   const dialogRef = useRef(null);
   const sheetRef = useRef(null);
   const [shown, setShown] = useState(null); // the book currently rendered (kept during the close animation)
@@ -67,7 +80,7 @@ export default function BookDetail({ book, fromShelf, actions, onClose, returnFo
     const sheet = sheetRef.current;
     let startX = 0, startY = 0, dx = 0, mode = null; // mode: null | 'undecided' | 'swipe' | 'scroll'
     const down = (e) => {
-      if (e.pointerType === 'mouse' || e.target.closest('button, a, input, textarea, select')) return;
+      if (e.pointerType === 'mouse' || e.target.closest('button, a, input, textarea, select, dialog.viewer')) return; // the photo viewer has its own swipe
       startX = e.clientX; startY = e.clientY; dx = 0; mode = 'undecided';
     };
     const move = (e) => {
@@ -105,6 +118,11 @@ export default function BookDetail({ book, fromShelf, actions, onClose, returnFo
   });
 
   const b = shown;
+  // The photos that can open fullscreen, in page order (front, then back).
+  const photos = b ? [
+    b.coverUrl && { src: b.coverUrl, alt: t('detail.coverOf', { title: b.title }) },
+    b.backUrl && { src: b.backUrl, alt: t('detail.backCoverOf', { title: b.title }) },
+  ].filter(Boolean) : [];
   return (
     <dialog
       ref={dialogRef}
@@ -122,12 +140,16 @@ export default function BookDetail({ book, fromShelf, actions, onClose, returnFo
           <div className="page-body">
             <div className={`d-covers${b.backUrl ? '' : ' single'}`}>
               <figure>
-                <div className="frame"><Cover src={b.coverUrl} alt={t('detail.coverOf', { title: b.title })} title={b.title} author={b.author} eager /></div>
+                <PhotoFrame src={b.coverUrl} alt={t('detail.coverOf', { title: b.title })} index={0} onOpen={setPhoto}>
+                  <Cover src={b.coverUrl} alt={t('detail.coverOf', { title: b.title })} title={b.title} author={b.author} eager />
+                </PhotoFrame>
                 {b.backUrl && <figcaption>{t('detail.front')}</figcaption>}
               </figure>
               {b.backUrl && (
                 <figure>
-                  <div className="frame"><Cover src={b.backUrl} alt={t('detail.backCoverOf', { title: b.title })} title={b.title} eager /></div>
+                  <PhotoFrame src={b.backUrl} alt={t('detail.backCoverOf', { title: b.title })} index={b.coverUrl ? 1 : 0} onOpen={setPhoto}>
+                    <Cover src={b.backUrl} alt={t('detail.backCoverOf', { title: b.title })} title={b.title} eager />
+                  </PhotoFrame>
                   <figcaption>{t('detail.back')}</figcaption>
                 </figure>
               )}
@@ -165,6 +187,7 @@ export default function BookDetail({ book, fromShelf, actions, onClose, returnFo
             </div>
           </footer>
         )}
+        <PhotoViewer photos={photos} index={photo} onIndex={setPhoto} onClose={() => setPhoto(null)} />
         <ConfirmDialog
           open={confirmDelete}
           title={t('actions.deleteTitle')}
